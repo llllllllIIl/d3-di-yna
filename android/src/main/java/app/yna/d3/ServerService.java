@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -29,6 +30,7 @@ public final class ServerService extends Service {
     static final String STOP = "app.yna.d3.STOP";
     static final String QUERY = "app.yna.d3.QUERY";
     static final String STATUS = "app.yna.d3.STATUS";
+    static final String STATUS_PERMISSION = "app.yna.d3.SERVER_STATUS";
     static final String IDLE = "idle";
     static final String STARTING = "starting";
     static final String RUNNING = "running";
@@ -76,7 +78,11 @@ public final class ServerService extends Service {
         message = "Avvio del server…";
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CHANNEL, "Server D3", NotificationManager.IMPORTANCE_LOW));
-        startForeground(NOTICE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTICE, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        } else {
+            startForeground(NOTICE, notification());
+        }
         wakeLock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "D3diYNA:Server");
         wakeLock.acquire();
         publish();
@@ -165,7 +171,7 @@ public final class ServerService extends Service {
     private void publish() {
         sendBroadcast(new Intent(STATUS).setPackage(getPackageName())
                 .putExtra("phase", phase).putExtra("message", message)
-                .putExtra("host", host).putExtra("robotPort", robotPort));
+                .putExtra("host", host).putExtra("robotPort", robotPort), STATUS_PERMISSION);
     }
 
     private Notification notification() {

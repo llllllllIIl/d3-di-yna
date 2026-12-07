@@ -2,6 +2,7 @@ package app.yna.d3;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -11,7 +12,9 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -21,9 +24,12 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.net.URI;
 
 public final class MainActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(15, 17, 19);
@@ -37,9 +43,12 @@ public final class MainActivity extends Activity {
     private TextView status;
     private TextView address;
     private Button start;
+    private Button desktop;
     private Button stop;
     private WebView browser;
     private Uri dashboard;
+    private boolean desktopDashboard;
+    private boolean connectingToDesktop;
     private ValueCallback<Uri[]> pendingFiles;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -48,11 +57,12 @@ public final class MainActivity extends Activity {
             String note = intent.getStringExtra("message");
             String host = intent.getStringExtra("host");
             if (ServerService.RUNNING.equals(phase) && host != null) {
-                showDashboard(host, intent.getIntExtra("robotPort", 0));
+                Uri url = Uri.parse("http://" + host + ":8050/");
+                showDashboard(url, "Server attivo\n" + url.getAuthority() + " · D3 " + intent.getIntExtra("robotPort", 0), false);
             } else if (ServerService.STOPPING.equals(phase) && dashboard != null) {
                 stop.setEnabled(false);
                 stop.setText("Arresto…");
-            } else {
+            } else if (!(ServerService.IDLE.equals(phase) && (desktopDashboard || connectingToDesktop))) {
                 showHome(note, ServerService.IDLE.equals(phase));
             }
         }
@@ -64,8 +74,13 @@ public final class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BACKGROUND);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
-            var safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                var safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
             return insets;
         });
         setContentView(root);
@@ -78,8 +93,12 @@ public final class MainActivity extends Activity {
         toolbar.addView(address, new LinearLayout.LayoutParams(0, -2, 1));
         stop = button("Ferma server");
         stop.setOnClickListener(view -> {
-            stop.setEnabled(false);
-            requestService(ServerService.STOP);
+            if (desktopDashboard) {
+                showHome("Server fermo sul telefono", true);
+            } else {
+                stop.setEnabled(false);
+                requestService(ServerService.STOP);
+            }
         });
         toolbar.addView(stop);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(60)));
@@ -102,7 +121,17 @@ public final class MainActivity extends Activity {
         start = button("Avvia server");
         start.setPadding(dp(20), 0, dp(20), 0);
         start.setOnClickListener(view -> startHosting());
-        home.addView(start, new LinearLayout.LayoutParams(-1, dp(52)));
+        desktop = button("Usa il server del PC");
+        desktop.setOnClickListener(view -> openDesktop());
+        boolean olderAndroid = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
+        Button primary = olderAndroid ? desktop : start;
+        Button secondary = olderAndroid ? start : desktop;
+        home.addView(primary, new LinearLayout.LayoutParams(-1, dp(52)));
+        var secondaryLayout = new LinearLayout.LayoutParams(-1, dp(52));
+        secondaryLayout.topMargin = dp(8);
+        secondary.setTextColor(Color.WHITE);
+        secondary.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(38, 43, 46)));
+        home.addView(secondary, secondaryLayout);
         root.addView(home, new LinearLayout.LayoutParams(-1, 0, 1));
 
         browser = new WebView(this);
@@ -138,7 +167,9 @@ public final class MainActivity extends Activity {
 
     @Override public void onStart() {
         super.onStart();
-        registerReceiver(receiver, new IntentFilter(ServerService.STATUS), RECEIVER_NOT_EXPORTED);
+        var filter = new IntentFilter(ServerService.STATUS);
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? RECEIVER_NOT_EXPORTED : 0;
+        registerReceiver(receiver, filter, ServerService.STATUS_PERMISSION, null, flags);
         requestService(ServerService.QUERY);
     }
 
@@ -155,7 +186,8 @@ public final class MainActivity extends Activity {
 
     private void startHosting() {
         showHome("Avvio del server…", false);
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 && !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
@@ -183,7 +215,58 @@ public final class MainActivity extends Activity {
         else startService(intent);
     }
 
+    private void openDesktop() {
+        String saved = getPreferences(MODE_PRIVATE).getString("desktopServer", getString(R.string.desktop_default_url));
+        try {
+            connectToDesktop(DesktopServer.address(saved));
+        } catch (IllegalArgumentException error) {
+            chooseDesktopAddress(saved);
+        }
+    }
+
+    private void chooseDesktopAddress(String value) {
+        var input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setSingleLine(true);
+        input.setHint("http://192.168.1.20:8050/");
+        input.setText(value);
+        var dialog = new AlertDialog.Builder(this).setTitle("Indirizzo del server del PC")
+                .setView(input).setNegativeButton("Annulla", null).setPositiveButton("Collega", null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                URI server = DesktopServer.address(input.getText().toString());
+                dialog.dismiss();
+                connectToDesktop(server);
+            } catch (IllegalArgumentException error) {
+                input.setError("Inserisci l'indirizzo IPv4 locale mostrato sul PC.");
+            }
+        });
+    }
+
+    private void connectToDesktop(URI server) {
+        showHome("Connessione al server del PC…", false);
+        connectingToDesktop = true;
+        new Thread(() -> {
+            try {
+                DesktopServer.verify(server);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || !connectingToDesktop) return;
+                    getPreferences(MODE_PRIVATE).edit().putString("desktopServer", server.toString()).apply();
+                    showDashboard(Uri.parse(server.toString()), "Server sul PC\n" + server.getAuthority(), true);
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (isDestroyed() || !connectingToDesktop) return;
+                    showHome("Server del PC irraggiungibile. Controlla la Wi-Fi e l'indirizzo.", true);
+                    if (!isFinishing() && hasWindowFocus()) chooseDesktopAddress(server.toString());
+                });
+            }
+        }, "verify-desktop-server").start();
+    }
+
     private void showHome(String message, boolean enabled) {
+        desktopDashboard = false;
+        connectingToDesktop = false;
         if (dashboard != null) {
             dashboard = null;
             browser.stopLoading();
@@ -194,16 +277,18 @@ public final class MainActivity extends Activity {
         home.setVisibility(View.VISIBLE);
         status.setText(message == null ? "Server fermo" : message);
         start.setEnabled(enabled);
+        desktop.setEnabled(enabled);
     }
 
-    private void showDashboard(String host, int robotPort) {
+    private void showDashboard(Uri url, String title, boolean onDesktop) {
+        desktopDashboard = onDesktop;
+        connectingToDesktop = false;
         home.setVisibility(View.GONE);
         toolbar.setVisibility(View.VISIBLE);
         browser.setVisibility(View.VISIBLE);
-        stop.setText("Ferma server");
+        stop.setText(onDesktop ? "Chiudi" : "Ferma server");
         stop.setEnabled(true);
-        Uri url = Uri.parse("http://" + host + ":8050/");
-        address.setText("Server attivo\n" + url.getAuthority() + " · D3 " + robotPort);
+        address.setText(title);
         if (!url.equals(dashboard)) {
             dashboard = url;
             browser.loadUrl(url.toString());

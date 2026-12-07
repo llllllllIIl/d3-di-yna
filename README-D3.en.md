@@ -13,13 +13,15 @@ The PC needs to stay on while you use the app. If Windows finds several active n
 
 ## Android preview
 
-The **D3 di YNA** APK targets ARM64 phones running Android 13 or later. Tap **Avvia server** while the phone is on your home Wi-Fi. The app tests TCP ports `335` and `443` and shows the controls in the same screen when the server is ready. The device, kernel and system updates determine whether either port is available. The app displays a message when it cannot open either port. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
+The **D3 di YNA** APK installs on ARM64 phones running Android 9 or later. Tap **Usa il server del PC** to access cleaning, maps, driving, audio and Rave in the same app while the Windows server is running on your home network. If prompted, enter the IPv4 address shown by the Windows launcher. The app checks the server before opening the dashboard and remembers the address after connecting.
+
+To host the server on the phone, tap **Avvia server**. The app tests TCP ports `335` and `443` and shows the controls when the server is ready. The device, kernel and system updates determine whether either port is available. The app displays a message when it cannot open either port. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
 
 The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the address and web port shown in the app. The Android dashboard covers cleaning, maps, driving, history and schedules. Original speaker playback, speech and Rave are available in the project's Windows setup. [Vacuula installer](https://github.com/vacuula/installer/releases)
 
 **Ferma server** shuts down the service and driving session. When the Wi-Fi address changes, the service stops and robot pairing may need the updated address. Use Android on a trusted network. The server listens on the private Wi-Fi IPv4 address.
 
-To build the APK, use JDK 17, Gradle 8.13, Android SDK 36 and Python 3.13. Build the web app with `pnpm exec vite build` in `app`, then run `gradle -p android -PandroidPython=<path-to-python3.13> assembleDebug` from the repository root. The APK goes to `android/build/outputs/apk/debug`. [Android project](./android)
+To build the APK, use JDK 17, Gradle 8.13, Android SDK 36 and Python 3.13. Build the web app with `pnpm exec vite build` in `app`, then run `gradle -p android -PandroidPython=<path-to-python3.13> assembleDebug` from the repository root. The `-PdesktopServer=http://192.168.1.20:8050/` option sets the local address for a dedicated build. The APK goes to `android/build/outputs/apk/debug`. [Android project](./android)
 
 ## Architecture and ports
 
