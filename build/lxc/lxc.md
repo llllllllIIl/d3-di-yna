@@ -14,7 +14,7 @@ If the script detects that you already have data from a previous version, it wil
 
 #### Configure Vacuula
 - `vi /etc/vacuula.env`
-- see [config options](../../README.md#configure-server) and add to the file based on your needs
+- see the [Vacuula configuration options](https://github.com/vacuula/vacuula/blob/1d20dd6650d02251c36146003cca168da12971fa/README.md#configure-server) and add to the file based on your needs
 ```ini
 # example, change vacuula server port to 8080
 VACUULA_PORT=8080
