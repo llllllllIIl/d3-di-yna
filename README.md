@@ -1,10 +1,10 @@
 <p align="center">
   <img src="./app/public/icons/icon-d3-192.png" width="88" height="88" alt="">
 </p>
-<h1 align="center">D3 di Luca</h1>
-<p align="center">Controllo il mio Neato D3 dal telefono, sulla rete di casa.</p>
+<h1 align="center">D3 di YNA</h1>
+<p align="center">Controllo locale per Neato D3 · Local controls for Neato D3</p>
 <p align="center">
-  <a href="#avvio-rapido">Avvio rapido</a> · <a href="./README-D3.md">Guida Windows</a>
+  <a href="./README-D3.md">Guida tecnica in italiano</a> · <a href="./README-D3.en.md">English technical guide</a>
 </p>
 
 <p align="center">
@@ -13,18 +13,22 @@
   <a href="./docs/screenshots/rave.webp"><img src="./docs/screenshots/rave.webp" width="230" alt="Audio, con i controlli del volume e la modalità Rave"></a>
 </p>
 
-## Cosa fa
+## Italiano
 
-- Avvia, metti in pausa e richiama il D3 alla base. Scansiona la stanza e rivedi la pianta in **Mappa**.
-- Muovi il D3 con il **joystick touch** e scegli il profilo di aspirazione Eco o Turbo.
-- Riproduci i tuoi brani e fai parlare il D3 in italiano dal suo **altoparlante originale**. In modalità **Rave** scegli se usare anche il movimento.
+App web per pulizia, mappe, guida con joystick, programmazione e audio sull’altoparlante originale del D3. La modalità **Rave** può riprodurre un brano intero oppure abbinarlo a voce e movimento.
 
-## Avvio rapido
+Su Windows esegui `Prepara-Vacuula.cmd` la prima volta, poi `Avvia-Vacuula.cmd`. Dal telefono sulla rete di casa apri l’indirizzo indicato nel terminale. [Avvio e funzionamento di tutte le funzioni](./README-D3.md#avvio-su-windows)
 
-Sul PC Windows esegui `Prepara-Vacuula.cmd` la prima volta, poi `Avvia-Vacuula.cmd`. Apri sul telefono l’indirizzo indicato nel terminale mentre il telefono è sulla stessa rete del PC.
+Il pannello usa HTTP senza login nella configurazione standard. Tienilo su una rete fidata e proteggi le chiavi e le mappe salvate sul PC. [Sicurezza e privacy](./README-D3.md#sicurezza-e-privacy)
 
-I prerequisiti, l’associazione del D3 e la configurazione dell’audio sono nella [guida Windows](./README-D3.md).
+## English
 
-## Crediti
+A web app for cleaning, maps, joystick driving, schedules and playback through the D3’s original speaker. **Rave** can play a full track on its own or combine it with speech and movement.
 
-D3 di Luca è basato sul progetto [Vacuula](https://github.com/vacuula/vacuula) e distribuito con licenza [AGPL-3.0](./LICENSE).
+On Windows, run `Prepara-Vacuula.cmd` for first-time setup, then `Avvia-Vacuula.cmd`. Open the address shown in the terminal from a phone on your home network. [Setup and feature reference](./README-D3.en.md#windows-setup)
+
+The default dashboard uses HTTP without a login. Keep it on a trusted network and protect the keys and maps stored on the PC. [Security and privacy](./README-D3.en.md#security-and-privacy)
+
+## Crediti · Credits
+
+Basato su Vacuula e distribuito con licenza AGPL-3.0. Based on Vacuula and distributed under the AGPL-3.0. [Vacuula](https://github.com/vacuula/vacuula) · [AGPL-3.0](./LICENSE)

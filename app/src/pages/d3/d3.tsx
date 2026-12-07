@@ -21,7 +21,7 @@ import Audio from './audio'
 import Camera from './camera'
 import CleaningProfile from './cleaningProfile'
 import Customize from './customize'
-import { getD3Name, saveD3Name } from './preferences'
+import { DEFAULT_D3_NAME, getD3Name, saveD3Name } from './preferences'
 import { post, request, robotPath, type AudioLibrary } from './d3Api'
 import styles from './d3.module.scss'
 
@@ -104,9 +104,12 @@ export default function D3App({ serial, connected }: { serial: string; connected
         const root = document.documentElement
         const oldLang = root.lang
         const oldTitle = document.title
+        const shortcutTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]')
+        const oldShortcutTitle = shortcutTitle?.content
         root.lang = 'it'
+        if (shortcutTitle) shortcutTitle.content = DEFAULT_D3_NAME
         const links = [
-            ['manifest', 'manifest-d3.webmanifest'],
+            ['manifest', 'manifest-d3.webmanifest?v=yna'],
             ['icon', 'favicon-d3.svg'],
             ['apple-touch-icon', 'icons/apple-touch-icon-d3.png'],
         ].map(([rel, file]) => {
@@ -121,6 +124,7 @@ export default function D3App({ serial, connected }: { serial: string; connected
         return () => {
             root.lang = oldLang
             document.title = oldTitle
+            if (shortcutTitle && oldShortcutTitle !== undefined) shortcutTitle.content = oldShortcutTitle
             for (const { element, oldHref } of links) {
                 if (element && oldHref) element.href = oldHref
             }

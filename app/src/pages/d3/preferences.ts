@@ -1,4 +1,5 @@
-export const DEFAULT_D3_NAME = 'D3 di Luca'
+export const DEFAULT_D3_NAME = 'D3 di YNA'
+const PREVIOUS_DEFAULT_D3_NAME = 'D3 di Luca'
 const NAME_KEY = 'vacuula.d3.name'
 const VOLUME_KEY = 'vacuula.d3.volume'
 
@@ -11,7 +12,8 @@ function write(key: string, value: string) {
 }
 
 export function getD3Name() {
-    return read(NAME_KEY)?.trim().slice(0, 28) || DEFAULT_D3_NAME
+    const saved = read(NAME_KEY)?.trim().slice(0, 28)
+    return saved && saved !== PREVIOUS_DEFAULT_D3_NAME ? saved : DEFAULT_D3_NAME
 }
 
 export function saveD3Name(name: string) {

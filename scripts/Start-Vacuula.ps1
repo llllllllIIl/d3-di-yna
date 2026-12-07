@@ -31,7 +31,7 @@ if (-not (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | W
 $env:HOST_IP = $ServerIP
 $env:MDNS_ENABLED = if ($LocalOnly) { 'False' } else { 'True' }
 
-Write-Output ('Vacuula sul PC: http://{0}:8050/' -f $ServerIP)
+Write-Output ('D3 di YNA sul PC: http://{0}:8050/' -f $ServerIP)
 if (-not $LocalOnly) {
     Write-Output ('Dal cellulare sulla stessa rete: http://{0}:8050/' -f $ServerIP)
 }
