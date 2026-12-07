@@ -1,6 +1,9 @@
 # Byte-compiled / optimized / DLL files
 /.tools/
 /server/web/
+/android/.gradle/
+/android/build/
+/android/local.properties
 __pycache__/
 *.py[codz]
 *$py.class

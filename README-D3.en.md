@@ -11,6 +11,16 @@
 
 The PC needs to stay on while you use the app. If Windows finds several active network interfaces, pass the home network's IPv4 address to `scripts/Start-Vacuula.ps1` with `-ServerIP`. `-LocalOnly` binds the services to `127.0.0.1` and disables mDNS advertising. [Windows launcher](./scripts/Start-Vacuula.ps1)
 
+## Android preview
+
+The **D3 di YNA** APK targets ARM64 phones running Android 13 or later. Tap **Avvia server** while the phone is on your home Wi-Fi. The app tests TCP ports `335` and `443` and shows the controls in the same screen when the server is ready. The device, kernel and system updates determine whether either port is available. The app displays a message when it cannot open either port. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
+
+The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the address and web port shown in the app. The Android dashboard covers cleaning, maps, driving, history and schedules. Original speaker playback, speech and Rave are available in the project's Windows setup. [Vacuula installer](https://github.com/vacuula/installer/releases)
+
+**Ferma server** shuts down the service and driving session. When the Wi-Fi address changes, the service stops and robot pairing may need the updated address. Use Android on a trusted network. The server listens on the private Wi-Fi IPv4 address.
+
+To build the APK, use JDK 17, Gradle 8.13, Android SDK 36 and Python 3.13. Build the web app with `pnpm exec vite build` in `app`, then run `gradle -p android -PandroidPython=<path-to-python3.13> assembleDebug` from the repository root. The APK goes to `android/build/outputs/apk/debug`. [Android project](./android)
+
 ## Architecture and ports
 
 The browser runs a React and TypeScript frontend built with Vite. The Python server serves files from `server/web`, handles the APIs and forwards signed Neato commands for the paired robot to its firmware. The Windows launcher enables the Gen3 service. [Frontend](./app/src/pages/d3/d3.tsx) · [Command handling](./server/src/vacuula_server/robot_commands.py)

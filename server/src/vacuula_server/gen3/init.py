@@ -9,8 +9,7 @@ import threading
 
 logger = logging.getLogger(__name__)
 
-def start():
-    # HTTPS server on gen3 port
+def create_server():
     context = create_ssl_context()
     if sys.platform == "win32":
         # SSL_OP_DONT_INSERT_EMPTY_FRAGMENTS. The Gen3 uploader can mistake an
@@ -18,7 +17,16 @@ def start():
         # Apply the workaround only to this Gen3 listener.
         context.options |= 0x00000800
     https_server_1 = LoggingThreadingHTTPServer((HOST_IP, GEN3_PORT), RouterHandler)
-    https_server_1.socket = context.wrap_socket(https_server_1.socket, server_side=True)
+    try:
+        https_server_1.socket = context.wrap_socket(https_server_1.socket, server_side=True)
+    except Exception:
+        https_server_1.server_close()
+        raise
+    return https_server_1
+
+
+def start():
+    https_server_1 = create_server()
     https_1_thread = threading.Thread(target=https_server_1.serve_forever, daemon=True)
     https_1_thread.start()
     logger.info("Gen3 listening on https://%s:%d", HOST_IP, GEN3_PORT)

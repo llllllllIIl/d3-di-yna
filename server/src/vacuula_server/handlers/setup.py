@@ -2,7 +2,6 @@ from __future__ import annotations
 from collections import deque
 import logging
 from vacuula_server.logger import get_log_files
-from zeroconf import NonUniqueNameException, Zeroconf, ServiceInfo
 import socket
 from pathlib import Path
 import subprocess
@@ -102,6 +101,8 @@ MDNS_HOSTNAME = "vacuula.local."
 
 class MDNSAdvertiser:
     def __init__(self) -> None:
+        from zeroconf import ServiceInfo, Zeroconf
+
         self._zeroconf = Zeroconf()
 
         ip = get_host_ip()
@@ -121,6 +122,8 @@ class MDNSAdvertiser:
         )
 
     def start(self) -> None:
+        from zeroconf import NonUniqueNameException
+
         try:
             self._zeroconf.register_service(self._info)
         except (NonUniqueNameException):

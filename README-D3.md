@@ -11,6 +11,16 @@
 
 Il PC deve restare acceso durante l'uso. Se Windows trova più interfacce attive, passa l'IPv4 della rete di casa a `scripts/Start-Vacuula.ps1` tramite `-ServerIP`. `-LocalOnly` limita l'ascolto a `127.0.0.1` e disabilita l'annuncio mDNS. [Launcher Windows](./scripts/Start-Vacuula.ps1)
 
+## Anteprima Android
+
+L'APK di **D3 di YNA** è per telefoni ARM64 con Android 13 o successivo. Premi **Avvia server** con il telefono sulla Wi-Fi di casa. L'app prova le porte TCP `335` e `443` e apre i comandi nella stessa schermata quando il server è pronto. Il modello, il kernel e gli aggiornamenti di sistema determinano la disponibilità di quelle porte. L'app mostra un messaggio se entrambe sono indisponibili. [Compatibilità con le porte riservate](https://github.com/termux/termux-packages/issues/30246)
+
+Al primo avvio, l'app crea il database e il certificato nel proprio spazio privato. Per spostare un D3 già associato al PC, esegui una volta l'associazione indicando all'installer l'indirizzo e la porta web mostrati dall'app. Il pannello Android copre pulizia, mappe, guida, cronologia e programmazione. Audio sull'altoparlante, voce e Rave sono disponibili con la configurazione Windows del progetto. [Installer Vacuula](https://github.com/vacuula/installer/releases)
+
+**Ferma server** chiude il servizio e la sessione del joystick. Se cambia l'indirizzo Wi-Fi, il servizio si arresta e la nuova associazione del robot può richiedere l'indirizzo aggiornato. Usa Android solo su una rete fidata. Il server ascolta sull'IPv4 privata della Wi-Fi.
+
+Per compilare l'APK, usa JDK 17, Gradle 8.13, Android SDK 36 e Python 3.13. Compila prima la web app con `pnpm exec vite build` in `app`, poi esegui dalla radice `gradle -p android -PandroidPython=<percorso-python3.13> assembleDebug`. Il file viene scritto in `android/build/outputs/apk/debug`. [Progetto Android](./android)
+
 ## Architettura e porte
 
 Il browser esegue un frontend React e TypeScript compilato con Vite. Il server Python serve i file da `server/web`, gestisce le API e inoltra al firmware i comandi Neato firmati per il robot associato. Il launcher Windows abilita il servizio Gen3. [Frontend](./app/src/pages/d3/d3.tsx) · [Gestione dei comandi](./server/src/vacuula_server/robot_commands.py)

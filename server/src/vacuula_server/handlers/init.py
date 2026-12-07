@@ -8,9 +8,12 @@ from vacuula_server.logger import LoggingThreadingHTTPServer
 
 logger = logging.getLogger(__name__)
 
+def create_server():
+    return LoggingThreadingHTTPServer((HOST_IP, VACUULA_PORT), RouterHandler)
+
+
 def start():
-    # Vacuula server on vacuula port
-    http_server = LoggingThreadingHTTPServer((HOST_IP, VACUULA_PORT), RouterHandler)
+    http_server = create_server()
     http_thread = threading.Thread(target=http_server.serve_forever, daemon=True)
     http_thread.start()
 

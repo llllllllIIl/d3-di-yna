@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -12,6 +13,9 @@ MINIMUM_INSTALLER_VERSION = "1.1.0-b3"
 # Application data directories
 # --------------------------------------------------------------------------
 def _base_dir() -> Path:
+    configured = os.environ.get("VACUULA_BASE_DIR")
+    if configured:
+        return Path(configured).resolve()
     # Inside a venv
     if sys.prefix != sys.base_prefix:
         return Path(sys.prefix).parent

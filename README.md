@@ -19,6 +19,8 @@ App web per pulizia, mappe, guida con joystick, programmazione e audio sull’al
 
 Su Windows esegui `Prepara-Vacuula.cmd` la prima volta, poi `Avvia-Vacuula.cmd`. Dal telefono sulla rete di casa apri l’indirizzo indicato nel terminale. [Avvio e funzionamento di tutte le funzioni](./README-D3.md#avvio-su-windows)
 
+L’anteprima Android ospita il server sul telefono e apre i comandi nella stessa app. [Requisiti Android](./README-D3.md#anteprima-android)
+
 Il pannello usa HTTP senza login nella configurazione standard. Tienilo su una rete fidata e proteggi le chiavi e le mappe salvate sul PC. [Sicurezza e privacy](./README-D3.md#sicurezza-e-privacy)
 
 ## English
@@ -26,6 +28,8 @@ Il pannello usa HTTP senza login nella configurazione standard. Tienilo su una r
 A web app for cleaning, maps, joystick driving, schedules and playback through the D3’s original speaker. **Rave** can play a full track on its own or combine it with speech and movement.
 
 On Windows, run `Prepara-Vacuula.cmd` for first-time setup, then `Avvia-Vacuula.cmd`. Open the address shown in the terminal from a phone on your home network. [Setup and feature reference](./README-D3.en.md#windows-setup)
+
+The Android preview hosts the server on the phone and opens the controls in the same app. [Android requirements](./README-D3.en.md#android-preview)
 
 The default dashboard uses HTTP without a login. Keep it on a trusted network and protect the keys and maps stored on the PC. [Security and privacy](./README-D3.en.md#security-and-privacy)
 
