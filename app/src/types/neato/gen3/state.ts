@@ -112,6 +112,7 @@ export enum RobotAction {
 
 export enum RobotError {
     DUSTBIN_MISSING = 'dustbin_missing',
+    BRUSH_OVERLOAD = 'maint_brush_overload',
 }
 
 export enum RobotAlert {

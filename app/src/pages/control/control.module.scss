@@ -1,0 +1,36 @@
+@use '../../variables.scss' as *;
+
+.pad {
+    position: relative;
+    place-self: center;
+    width: min(100%, 23rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid $border-strong;
+    background: radial-gradient(circle, $surface-neutral-2 0 34%, $border-strong 34.5% 35%, $bg 35.5%);
+    color: $accent;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    &:active { cursor: grabbing; }
+    &:disabled { cursor: default; opacity: .55; }
+    &:focus-visible { outline: 2px solid $accent; outline-offset: 3px; }
+
+    span { position: absolute; display: grid; place-items: center; pointer-events: none; font-size: 2.2rem; }
+}
+.up, .down { left: 50%; translate: -50% 0; }
+.up { top: 1rem; }
+.down { bottom: 1rem; }
+.left, .right { top: 50%; translate: 0 -50%; }
+.left { left: 1rem; }
+.right { right: 1rem; }
+.knob {
+    width: 30%;
+    aspect-ratio: 1;
+    inset: 35% auto auto 35%;
+    border-radius: 50%;
+    border: 1px solid $accent-hover;
+    background: $accent;
+    box-shadow: $shadow-sm;
+}

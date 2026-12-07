@@ -3,7 +3,7 @@
  *
  * Two independent axes, both set as attributes on <html>:
  *   data-theme  = "dark" | "soft" | "light"   -> surfaces, text, borders, status colours
- *   data-accent = "mint"             -> brand/accent colour
+ *   data-accent = "mint" | "gold" | "jade" | "ice" -> brand/accent colour
  *
  * Dark + mint are the defaults and are declared on plain :root so the page is
  * correct even before any attribute is set. To add an accent, add one block
@@ -168,6 +168,42 @@
   --on-accent: #0c2a1d;
 }
 
+:root[data-accent="gold"] {
+  --accent: #e5cc91;
+  --accent-hover: #f3deaa;
+  --on-accent: #291f11;
+}
+
+:root[data-accent="jade"] {
+  --accent: #92d8c0;
+  --accent-hover: #b6eedb;
+  --on-accent: #102a24;
+}
+
+:root[data-accent="ice"] {
+  --accent: #b3c9f0;
+  --accent-hover: #d3e2ff;
+  --on-accent: #152840;
+}
+
+:root[data-theme="light"][data-accent="gold"] {
+  --accent: #78551e;
+  --accent-hover: #614214;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme="light"][data-accent="jade"] {
+  --accent: #246754;
+  --accent-hover: #1b5444;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme="light"][data-accent="ice"] {
+  --accent: #395d8b;
+  --accent-hover: #294d7c;
+  --on-accent: #ffffff;
+}
+
 /* ---------- Accent tints (derived, valid for every accent) ---------- */
 :root {
   --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
@@ -240,4 +276,10 @@ body {
   --map-run-sat: 90;
   --map-run-light: 58;
   --map-run-opacity: 0.9;
+}
+
+:root:is([data-accent="gold"], [data-accent="jade"], [data-accent="ice"]) {
+  --map-wall: var(--accent);
+  --map-line: var(--accent);
+  --map-crosshair: var(--accent);
 }

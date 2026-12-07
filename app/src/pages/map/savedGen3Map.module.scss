@@ -1,0 +1,23 @@
+@use '../../variables.scss' as *;
+
+.card {
+    overflow: hidden;
+    border: 1px solid $border;
+    border-radius: 1rem;
+    background: $surface;
+    color: $text-muted;
+    p { padding: 1.5rem; }
+    canvas { display: block; width: 100%; height: auto; }
+}
+
+.meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .6rem;
+    padding: .85rem 1.05rem;
+    border-bottom: 1px solid $border;
+    font-size: 1.25rem;
+    strong { color: $text-primary; }
+    span { text-align: right; }
+}

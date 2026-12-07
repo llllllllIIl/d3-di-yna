@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x1="30" x2="95" y1="24" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8efd5"/>
+      <stop offset="1" stop-color="#b99b62"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" x2="128" y1="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#303330"/>
+      <stop offset="1" stop-color="#111418"/>
+    </linearGradient>
+  </defs>
+  <path d="M25 5h78l20 20v78l-20 20H25L5 103V25z" fill="url(#plate)" stroke="#8c7a55" stroke-width="2"/>
+  <path d="M17 29v70l12 12h70l12-12V29L99 17H29z" fill="none" stroke="#e1c98e" stroke-opacity=".22"/>
+  <path d="M34 31h31l29 27v18l-28 25H34V86h26l18-16v-6L60 47H34zm0 24h15v23H34z" fill="url(#metal)"/>
+  <path d="m93 28 8 8-8 8-8-8z" fill="#9ad7c3"/>
+</svg>

@@ -5,12 +5,14 @@ from vacuula_server.constants import MAPS_DIR
 from vacuula_server.gen3.data import Gen3Data
 from vacuula_server.gen3.utils import get_robot_serial
 from vacuula_server.gen3.map_utils import parse_session
+from vacuula_server.gen3.storage import upload_folder
 from vacuula_server.db import get_session, db_commit
 from vacuula_server.models.robot import Robot
 from vacuula_server.models.persistent_map import PersistentMap
 from vacuula_server.models.run import Gen3__Run
 import os
 from sqlalchemy import select
+from urllib.parse import unquote
 
 from typing import TYPE_CHECKING, Literal
 
@@ -130,10 +132,15 @@ def upload_finish(req: RouterHandler, upload_type:Literal["maps", "logs"], job_i
         return
     
     # only maps should get the extra parsing
-    job_folder = f"{MAPS_DIR}/{serial}/{job_id}"
-    floor_map_path = f"{job_folder}/FloorMap.png"
-    manifest_path = f"{job_folder}/manifest.json"
-    run_map_path = f"{job_folder}/RunMap.png"
+    job_id = unquote(job_id)
+    try:
+        job_folder = upload_folder(MAPS_DIR, serial, job_id)
+    except ValueError:
+        req.send_bad_request("Invalid Gen3 map ID")
+        return
+    floor_map_path = job_folder / "FloorMap.png"
+    manifest_path = job_folder / "manifest.json"
+    run_map_path = job_folder / "RunMap.png"
     if not all(os.path.isfile(p) for p in [floor_map_path, manifest_path, run_map_path]):
         logger.error("Missing files for job %s", job_id)
         req.send_bad_request('files missing for upload')
@@ -160,10 +167,6 @@ def upload_finish(req: RouterHandler, upload_type:Literal["maps", "logs"], job_i
     # we can now close the connection for the maps, further parsing can be done of data
     req.send_ok() # TODO: send ok for actaully closing the upload
 
-    job_folder = f"{MAPS_DIR}/{serial}/{run_id}"
-    floor_map_path = f"{job_folder}/FloorMap.png"
-    run_map_path = f"{job_folder}/RunMap.png"
-    manifest_path = f"{job_folder}/manifest.json"
     floormap_meta, _ = parse_session(floor_map_path, run_map_path, job_folder)
 
     base = (floormap_meta["dock"]["normalised_x"], floormap_meta["dock"]["normalised_y"])

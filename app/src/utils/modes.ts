@@ -1,8 +1,14 @@
 import { Neato } from "../types";
 
+const GEN3_CLEANING_MODE = 'vacuula.gen3.cleaningMode'
 
 export function getGen3CleaningMode(): Neato.Gen3.CleaningMode {
-    return Number(localStorage.getItem('vacuula.gen3.cleaningMode')) || Neato.Gen3.CleaningMode.ECO
+    return Number(localStorage.getItem(GEN3_CLEANING_MODE)) === Neato.Gen3.CleaningMode.NORMAL
+        ? Neato.Gen3.CleaningMode.NORMAL : Neato.Gen3.CleaningMode.ECO
+}
+
+export function setGen3CleaningMode(mode: Neato.Gen3.CleaningMode) {
+    localStorage.setItem(GEN3_CLEANING_MODE, String(mode))
 }
 export function getGen3NavigationMode(): Neato.Gen3.CleaningNavigationMode {
     return Number(localStorage.getItem('vacuula.gen3.navigationMode')) || Neato.Gen3.CleaningNavigationMode.NORMAL

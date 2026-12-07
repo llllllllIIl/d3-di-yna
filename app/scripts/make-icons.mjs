@@ -1,5 +1,5 @@
 // Generates the home-screen / PWA icons for every mascot from the SVGs in public/.
-// Run with: pnpm icons   (re-run whenever a mascot SVG changes or a mascot is added)
+// Run with pnpm icons for the stock mascots, or pnpm icons --d3 for the local app.
 //
 // Output (public/icons/):
 //   icon-<mascot>-192.png, icon-<mascot>-512.png   any-purpose icons (manifest)
@@ -14,8 +14,8 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.join(root, '..', 'public')
 const outDir = path.join(publicDir, 'icons')
 
-// Must match MASCOTS in src/mascot/index.ts and --bg (dark) in src/theme/theme.css
-const MASCOTS = ['vacuula', 'robot']
+// The stock mascots match src/mascot/index.ts. The D3 emblem has its own manifest.
+const MASCOTS = process.argv.includes('--d3') ? ['d3'] : ['vacuula', 'robot']
 const BACKGROUND = 'transparent' // '#0f1113'
 
 // mascot size relative to the canvas: "any" icons fill most of it, maskable icons
@@ -37,6 +37,7 @@ for (const mascot of MASCOTS) {
     const svg = await readFile(path.join(publicDir, `favicon-${mascot}.svg`))
     await render(svg, 192, SCALE_ANY, `icon-${mascot}-192.png`)
     await render(svg, 512, SCALE_ANY, `icon-${mascot}-512.png`)
-    await render(svg, 512, SCALE_MASKABLE, `icon-${mascot}-maskable-512.png`)
-    await render(svg, 180, SCALE_ANY, `apple-touch-icon-${mascot}.png`)
+    const maskedBackground = mascot === 'd3' ? '#111418' : BACKGROUND
+    await render(svg, 512, SCALE_MASKABLE, `icon-${mascot}-maskable-512.png`, maskedBackground)
+    await render(svg, 180, SCALE_ANY, `apple-touch-icon-${mascot}.png`, maskedBackground)
 }

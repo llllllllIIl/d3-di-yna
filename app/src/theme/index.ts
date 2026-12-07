@@ -21,7 +21,10 @@ export interface AccentOption {
 
 // Add an accent here after adding its blocks in theme.css.
 export const ACCENTS: AccentOption[] = [
-    { id: 'mint', label: 'Mint', preview: '#3ddc97' },
+    { id: 'mint', label: 'Menta', preview: '#3ddc97' },
+    { id: 'gold', label: 'Oro', preview: '#e5cc91' },
+    { id: 'jade', label: 'Giada', preview: '#92d8c0' },
+    { id: 'ice', label: 'Ghiaccio', preview: '#b3c9f0' },
 ]
 export const DEFAULT_ACCENT = ACCENTS[0].id
 export const ACCENT_STORAGE_KEY = 'vacuula.accent'

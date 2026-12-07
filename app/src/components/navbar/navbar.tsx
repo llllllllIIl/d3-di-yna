@@ -28,7 +28,7 @@ export default () => {
 
 
 const Link = ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <NavLink to={to} className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>
+    <NavLink to={to} aria-label={to === '/' ? 'Home' : to.slice(1)} className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>
         {children}
         <span className={styles.dot} />
     </NavLink>

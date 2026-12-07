@@ -8,6 +8,11 @@ from typing import Callable, Optional, Tuple, List
 # general
 from .app import get_robots, get_maps, get_map, get_run, post_map, post_robot, get_runs, connect_robot, post_robot_command, get_server_info, delete_floorplan, restore_floorplan
 from .events import get_events
+from .control import (
+    post_drive_session, post_drive_command, post_drive_stop, get_audio_library, post_audio,
+    get_audio, delete_audio, post_play_audio, post_stop_audio,
+    post_speak, post_rave_start, post_rave_stop,
+)
 from vacuula_server.handlers.setup import get_cert, get_log, get_log_full
 
 #gen4
@@ -37,6 +42,18 @@ BEEHIVE_ROUTES: List[Tuple[str, str, Handler]] = [
 ]
 
 APP_ROUTES: List[Tuple[str, str, Handler]] = [
+    ("POST", r"/api/robot/([^/]+)/drive/session", post_drive_session),
+    ("POST", r"/api/robot/([^/]+)/drive/command", post_drive_command),
+    ("POST", r"/api/robot/([^/]+)/drive/stop", post_drive_stop),
+    ("GET", r"/api/robot/([^/]+)/audio", get_audio_library),
+    ("POST", r"/api/robot/([^/]+)/audio", post_audio),
+    ("POST", r"/api/robot/([^/]+)/audio/([0-9a-f]{32})/play", post_play_audio),
+    ("POST", r"/api/robot/([^/]+)/audio/stop", post_stop_audio),
+    ("POST", r"/api/robot/([^/]+)/audio/speak", post_speak),
+    ("POST", r"/api/robot/([^/]+)/rave/start", post_rave_start),
+    ("POST", r"/api/robot/([^/]+)/rave/stop", post_rave_stop),
+    ("GET", r"/api/robot/([^/]+)/audio/([0-9a-f]{32})", get_audio),
+    ("DELETE", r"/api/robot/([^/]+)/audio/([0-9a-f]{32})", delete_audio),
     ("GET", "/api/cert", get_cert),
     ("GET", "/api/log", get_log),
     ("GET", "/api/log/full", get_log_full),

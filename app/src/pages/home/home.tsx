@@ -27,7 +27,7 @@ import type { NoGoLine, Zone } from '../../components/map/types'
 import { usePersistentMaps } from '../../loaders/resources'
 import { fetchAllGen3Boundaries, getCachedZones } from '../../loaders/gen3Boundaries'
 import { isDocked, isGen4D10 } from '../../components/topbar/robotInfo'
-import { getGen3CleaningMode, getGen3NavigationMode, getGen4CleaningMode, getGen4NavigationMode } from '../../utils/modes'
+import { getGen3CleaningMode, getGen3NavigationMode, getGen4CleaningMode, getGen4NavigationMode, setGen3CleaningMode } from '../../utils/modes'
 
 
 interface AlertCardProps {
@@ -114,7 +114,7 @@ export default function Home() {
     const [gen4__navigationMode, gen4__setNavigationMode] = useState<Neato.Gen4.CleaningNavigationMode>(getGen4NavigationMode())
 
     useEffect(() => {
-        localStorage.setItem('vacuula.gen3.cleaningMode', gen3__cleaningMode.toString())
+        setGen3CleaningMode(gen3__cleaningMode)
         localStorage.setItem('vacuula.gen3.navigationMode', gen3__navigationMode.toString())
         localStorage.setItem('vacuula.gen4.cleaningMode', gen4__cleaningMode.toString())
         localStorage.setItem('vacuula.gen4.navigationMode', gen4__navigationMode.toString())

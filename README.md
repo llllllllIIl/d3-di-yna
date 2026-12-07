@@ -29,6 +29,8 @@ _custom server for the undead robot vacuum cleaners_
 
 > Vacuula is made as an all-in-one solution to repair and control your broken Neato Robot vacuum. 
 
+For the personalized Neato D3 app and Windows setup, see [D3 di Luca](./README-D3.md).
+
 - Gen1 - No wifi
 - Gen2 - BotVac Connected ❌ (not yet, on the todo ⏱️)
 - Gen3 - D3 ✅ D4 ✅ D5 ✅ D6 ✅ D7 ✅

@@ -1,4 +1,6 @@
 # Byte-compiled / optimized / DLL files
+/.tools/
+/server/web/
 __pycache__/
 *.py[codz]
 *$py.class
@@ -217,6 +219,18 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Vacuula
-server/data
-server/web
+/server/data/
 data-dev
+
+# Configurazione e diagnostica di questo PC
+/HANDOFF-D3.md
+/LOCAL-D3.md
+/Correggi-Connessione-D3.cmd
+/scripts/Prefer-Ethernet-D3.ps1
+/scripts/d3_tools.py
+/scripts/finish_d3_setup.py
+/scripts/install_d3_audio.py
+/scripts/probe_d3_ap.py
+/scripts/stage_d3_setup.py
+/server/tests/test_finish_d3_setup.py
+/server/tests/test_setup_tunnel.py

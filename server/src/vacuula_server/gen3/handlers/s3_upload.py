@@ -1,11 +1,12 @@
 from __future__ import annotations
+import io
 import logging
 import re
-import os
 import tarfile
 from typing import TYPE_CHECKING
 
 from vacuula_server.constants import UPLOADS_DIR
+from vacuula_server.gen3.storage import storage_name, upload_folder
 
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
@@ -87,25 +88,25 @@ def s3_upload(req: RouterHandler) -> None:
         req.send_bad_request("Missing file")
         return
 
-    folder = UPLOADS_DIR / upload_type / robot_serial / upload_id
-    upload_file = os.path.join(folder, filename)
-
     try:
-        os.makedirs(folder, exist_ok=True)
-        with open(upload_file, 'wb') as f:
-            f.write(file_data)
-    except Exception:
-        req.send_internal_error("Failed to save file")
+        folder = upload_folder(UPLOADS_DIR / upload_type, robot_serial, upload_id)
+        # The robot's map archive name can contain a timestamp too. Read the
+        # archive directly from the request instead of creating that file.
+        upload_file = folder / storage_name(filename) if upload_type == "logs" else None
+    except ValueError:
+        req.send_bad_request("Invalid Gen3 upload name")
         return
 
-    # Extract maps only
-    if upload_type == "maps":
-        try:
-            with tarfile.open(upload_file, 'r:gz') as tar:
-                tar.extractall(path=folder)
-            os.remove(upload_file)
-        except Exception:
-            req.send_internal_error("Failed to extract file")
-            return
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        if upload_file is not None:
+            upload_file.write_bytes(file_data)
+        else:
+            with tarfile.open(fileobj=io.BytesIO(file_data), mode='r:gz') as archive:
+                archive.extractall(path=folder, filter="data")
+    except (OSError, tarfile.TarError, ValueError):
+        logger.exception("Could not store the Gen3 %s upload", upload_type)
+        req.send_internal_error("Failed to store upload")
+        return
 
     req.send_created()
