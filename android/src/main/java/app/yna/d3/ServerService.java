@@ -35,6 +35,7 @@ public final class ServerService extends Service {
     static final String STARTING = "starting";
     static final String RUNNING = "running";
     static final String STOPPING = "stopping";
+    static final String LISTEN_PORT = "listenPort";
     private static final String CHANNEL = "server";
     private static final int NOTICE = 1;
 
@@ -44,6 +45,7 @@ public final class ServerService extends Service {
     private String message = "Server fermo";
     private String host;
     private int robotPort;
+    private int listenPort;
     private PyObject backend;
     private PowerManager.WakeLock wakeLock;
     private Runnable stopDeadline;
@@ -96,26 +98,29 @@ public final class ServerService extends Service {
             try {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
                 backend = Python.getInstance().getModule("yna_host");
-                int port = backend.callAttr("check_port", address).toInt();
+                var preferences = getSharedPreferences("server", MODE_PRIVATE);
+                int port = backend.callAttr("check_port", address, preferences.getInt(LISTEN_PORT, 0)).toInt();
+                if (port == 0) {
+                    main.post(() -> fail("Le porte 335, 443 e 8335 sono indisponibili sulla Wi-Fi."));
+                    return;
+                }
                 var root = ServerFiles.prepare(this);
-                backend.callAttr("start", root.toString(), address, TimeZone.getDefault().getID(), port);
+                int advertisedPort = backend.callAttr("start", root.toString(), address, TimeZone.getDefault().getID(), port).toInt();
+                preferences.edit().putInt(LISTEN_PORT, port).apply();
                 main.post(() -> {
                     if (!phase.equals(STARTING)) return;
                     host = address;
-                    robotPort = port;
+                    robotPort = advertisedPort;
+                    listenPort = port;
                     phase = RUNNING;
-                    message = "Server attivo";
+                    message = robotPort == listenPort ? "Server attivo" : "Serve un inoltro LAN per il D3";
                     getSystemService(NotificationManager.class).notify(NOTICE, notification());
                     publish();
                     main.post(monitor);
                 });
             } catch (Exception error) {
                 Log.e("D3Server", "Avvio del server non riuscito", error);
-                String details = error.getMessage();
-                String hint = details != null && details.contains("porte 335 o 443")
-                        ? "Il telefono non può aprire le porte 335 o 443 del D3."
-                        : "Avvio non riuscito. Riprova sulla Wi-Fi di casa.";
-                main.post(() -> fail(hint));
+                main.post(() -> fail("Avvio non riuscito. Riprova sulla Wi-Fi di casa."));
             }
         });
     }
@@ -147,6 +152,7 @@ public final class ServerService extends Service {
         phase = IDLE;
         host = null;
         robotPort = 0;
+        listenPort = 0;
         message = reason;
         releaseWakeLock();
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -171,7 +177,7 @@ public final class ServerService extends Service {
     private void publish() {
         sendBroadcast(new Intent(STATUS).setPackage(getPackageName())
                 .putExtra("phase", phase).putExtra("message", message)
-                .putExtra("host", host).putExtra("robotPort", robotPort), STATUS_PERMISSION);
+                .putExtra("host", host).putExtra("robotPort", robotPort).putExtra(LISTEN_PORT, listenPort), STATUS_PERMISSION);
     }
 
     private Notification notification() {

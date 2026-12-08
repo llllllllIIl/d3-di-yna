@@ -8,11 +8,14 @@ import socket
 import threading
 
 
+DIRECT_PORTS = (335, 443)
+RELAY_PORT = 8335
+GEN3_PORTS = (*DIRECT_PORTS, RELAY_PORT)
 _servers = []
 
 
-def check_port(address: str) -> int:
-    for port in (335, 443):
+def check_port(address: str, preferred_port: int = 0) -> int:
+    for port in sorted(GEN3_PORTS, key=lambda port: port != preferred_port):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
             try:
                 listener.bind((address, port))
@@ -21,20 +24,22 @@ def check_port(address: str) -> int:
                     raise
             else:
                 return port
-    raise RuntimeError("Android non rende disponibili le porte 335 o 443 sulla Wi-Fi.")
+    return 0
 
 
-def start(base_dir: str, address: str, timezone: str, port: int) -> None:
+def start(base_dir: str, address: str, timezone: str, port: int) -> int:
     if _servers:
         raise RuntimeError("Server già in esecuzione.")
     host = ipaddress.IPv4Address(address)
     if not any(host in ipaddress.IPv4Network(block) for block in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
         raise ValueError("Il server richiede un indirizzo Wi-Fi privato.")
-    if port not in (335, 443):
+    if port not in GEN3_PORTS:
         raise ValueError("Porta Gen3 non supportata.")
+    # The D3 still connects to a three-digit port at the LAN relay.
+    robot_port = DIRECT_PORTS[0] if port == RELAY_PORT else port
     base = Path(base_dir).resolve()
     os.environ.update({
-        "VACUULA_BASE_DIR": str(base), "HOST_IP": address, "GEN3_PORT": str(port),
+        "VACUULA_BASE_DIR": str(base), "HOST_IP": address, "GEN3_PORT": str(robot_port),
         "VACUULA_PORT": "8050", "GEN3_ENABLED": "True", "GEN4_ENABLED": "False",
         "MDNS_ENABLED": "False", "HA_INGRESS": "False", "TZ": timezone,
     })
@@ -49,7 +54,7 @@ def start(base_dir: str, address: str, timezone: str, port: int) -> None:
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
     check_db_is_up_to_date()
 
-    robot_server = create_gen3_server()
+    robot_server = create_gen3_server(port=port)
     try:
         web_server = create_web_server()
     except Exception:
@@ -60,6 +65,7 @@ def start(base_dir: str, address: str, timezone: str, port: int) -> None:
         thread = threading.Thread(target=listener.serve_forever, daemon=True)
         thread.start()
         _servers.append(listener)
+    return robot_port
 
 
 def stop() -> None:

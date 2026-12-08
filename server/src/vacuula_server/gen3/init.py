@@ -9,14 +9,14 @@ import threading
 
 logger = logging.getLogger(__name__)
 
-def create_server():
+def create_server(*, port: int = GEN3_PORT):
     context = create_ssl_context()
     if sys.platform == "win32":
         # SSL_OP_DONT_INSERT_EMPTY_FRAGMENTS. The Gen3 uploader can mistake an
         # empty TLS 1.0 record for EOF on Windows (vacuula/vacuula#59).
         # Apply the workaround only to this Gen3 listener.
         context.options |= 0x00000800
-    https_server_1 = LoggingThreadingHTTPServer((HOST_IP, GEN3_PORT), RouterHandler)
+    https_server_1 = LoggingThreadingHTTPServer((HOST_IP, port), RouterHandler)
     try:
         https_server_1.socket = context.wrap_socket(https_server_1.socket, server_side=True)
     except Exception:

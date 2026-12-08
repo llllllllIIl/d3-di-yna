@@ -15,9 +15,11 @@ The PC needs to stay on while you use the app. If Windows finds several active n
 
 The **D3 di YNA** APK installs on ARM64 phones running Android 9 or later. Tap **Usa il server del PC** to access cleaning, maps, driving, audio and Rave in the same app while the Windows server is running on your home network. If prompted, enter the IPv4 address shown by the Windows launcher. The app checks the server before opening the dashboard and remembers the address after connecting.
 
-To host the server on the phone, tap **Avvia server**. The app tests TCP ports `335` and `443` and shows the controls when the server is ready. The device, kernel and system updates determine whether either port is available. The app displays a message when it cannot open either port. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
+To host the server on the phone, tap **Avvia server**. The app tests TCP ports `335` and `443`, whose availability depends on the device, kernel and system updates. If both are unavailable, it starts the server on port `8335` and shows the destination address and port for the LAN relay. On subsequent starts it tries the last successful port first. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
 
-The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the address and web port shown in the app. The Android dashboard covers cleaning, maps, driving, history and schedules. Original speaker playback, speech and Rave are available in the project's Windows setup. [Vacuula installer](https://github.com/vacuula/installer/releases)
+The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the installer. In direct mode, use the address and web port shown in the app. In relay mode, use the relay's LAN address on web port `8050`. The relay forwards TCP `335` to the phone's `8335` for the D3 and TCP `8050` to the phone's `8050` during pairing. Keep the forwarding on the local network and reserve the addresses in DHCP. [Vacuula installer](https://github.com/vacuula/installer/releases)
+
+The Android dashboard covers cleaning, maps, driving, history and schedules. Original speaker playback, speech and Rave are available in the project's Windows setup.
 
 **Ferma server** shuts down the service and driving session. When the Wi-Fi address changes, the service stops and robot pairing may need the updated address. Use Android on a trusted network. The server listens on the private Wi-Fi IPv4 address.
 

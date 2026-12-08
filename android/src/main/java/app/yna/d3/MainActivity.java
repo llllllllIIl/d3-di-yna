@@ -58,7 +58,12 @@ public final class MainActivity extends Activity {
             String host = intent.getStringExtra("host");
             if (ServerService.RUNNING.equals(phase) && host != null) {
                 Uri url = Uri.parse("http://" + host + ":8050/");
-                showDashboard(url, "Server attivo\n" + url.getAuthority() + " · D3 " + intent.getIntExtra("robotPort", 0), false);
+                int robotPort = intent.getIntExtra("robotPort", 0);
+                int listenPort = intent.getIntExtra(ServerService.LISTEN_PORT, robotPort);
+                String detail = listenPort == robotPort
+                        ? url.getAuthority() + " · D3 " + robotPort
+                        : robotPort + " → " + host + ":" + listenPort;
+                showDashboard(url, note + "\n" + detail, false);
             } else if (ServerService.STOPPING.equals(phase) && dashboard != null) {
                 stop.setEnabled(false);
                 stop.setText("Arresto…");
@@ -87,6 +92,7 @@ public final class MainActivity extends Activity {
 
         toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setMinimumHeight(dp(60));
         toolbar.setPadding(dp(16), 0, dp(12), 0);
         address = label("", 13, MUTED);
         address.setTextIsSelectable(true);
@@ -101,7 +107,7 @@ public final class MainActivity extends Activity {
             }
         });
         toolbar.addView(stop);
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(60)));
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
 
         home = new LinearLayout(this);
         home.setOrientation(LinearLayout.VERTICAL);
@@ -123,15 +129,12 @@ public final class MainActivity extends Activity {
         start.setOnClickListener(view -> startHosting());
         desktop = button("Usa il server del PC");
         desktop.setOnClickListener(view -> openDesktop());
-        boolean olderAndroid = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
-        Button primary = olderAndroid ? desktop : start;
-        Button secondary = olderAndroid ? start : desktop;
-        home.addView(primary, new LinearLayout.LayoutParams(-1, dp(52)));
+        home.addView(start, new LinearLayout.LayoutParams(-1, dp(52)));
         var secondaryLayout = new LinearLayout.LayoutParams(-1, dp(52));
         secondaryLayout.topMargin = dp(8);
-        secondary.setTextColor(Color.WHITE);
-        secondary.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(38, 43, 46)));
-        home.addView(secondary, secondaryLayout);
+        desktop.setTextColor(Color.WHITE);
+        desktop.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(38, 43, 46)));
+        home.addView(desktop, secondaryLayout);
         root.addView(home, new LinearLayout.LayoutParams(-1, 0, 1));
 
         browser = new WebView(this);
