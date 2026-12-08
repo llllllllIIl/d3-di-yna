@@ -4,14 +4,14 @@
 
 ## Windows setup
 
-1. Install Python 3.14, Node.js and pnpm. The `python` and `pnpm` commands must be on your `PATH`. The build was verified with Node.js 26 and pnpm 11.
-2. Clone the repository and run `Prepara-Vacuula.cmd`. The script sets up the Python environment, certificate and database, then builds the web app.
-3. Run `Avvia-Vacuula.cmd`. On a phone connected to the same network, open the address shown in the terminal. You can add **D3 di YNA** to the phone's home screen.
-4. To pair a D3, give the Vacuula installer the PC's address. Original speaker playback also requires an audio receiver already configured on the robot. [Vacuula installer](https://github.com/vacuula/installer/releases)
+1. Clone the repository or extract the ZIP to a writable folder. Open **D3-di-YNA.cmd** and select **Avvia server** (Start server). If Windows shows several addresses, choose the Ethernet or Wi-Fi address on the robot's network.
+2. The first launch needs Internet access. The launcher downloads uv and Node.js and verifies their archives with SHA-256. It sets up Python 3.14 and pnpm, installs locked dependencies, creates the local certificate and database, and builds the dashboard. The tools live in the repository folder and later launches reuse the existing setup.
+3. When **Server attivo** (Server running) appears, the dashboard opens on the PC. On a phone on the same network, open the address shown in the window or enter it in the Android app under **Usa il server del PC**.
+4. For first-time pairing, give the Vacuula installer the Windows dashboard address. Playback through the original speaker needs an audio receiver and key already configured on the D3. MP3 playback and text to speech have the additional requirements in their respective sections. [Vacuula installer](https://github.com/vacuula/installer/releases)
 
-The PC needs to stay on while you use the app. If Windows finds several active network interfaces, pass the home network's IPv4 address to `scripts/Start-Vacuula.ps1` with `-ServerIP`. `-LocalOnly` binds the services to `127.0.0.1` and disables mDNS advertising. [Windows launcher](./scripts/Start-Vacuula.ps1)
+Check **Avvia all'accesso a Windows** (Start at Windows sign-in) to start the server in the background when your user signs in, including first-time setup if needed. The shortcut lives in your user's Startup folder and stores the selected IPv4 address. Uncheck the option to remove it. The PC must be on and your user must have signed in. A DHCP reservation keeps the address stable. If it changes, uncheck the option and check it again with the new IPv4 address selected. [Windows launcher](./scripts/Launcher-Windows.ps1)
 
-To start the server automatically after signing in to Windows, add a shortcut to the launcher with `-ServerIP` and `-AtSignIn` to your user's Startup folder. The launcher waits for the local IPv4 address and leaves the running service in place when the web port is already listening.
+**Apri i log** (Open logs) opens `.tools/windows` with the manual and sign-in startup logs. If the panel opens on the PC and the phone cannot reach it, check permission for TCP `8050` from the phone and `335` from the D3 on the Windows firewall's private network profile. Run `Avvia-Vacuula.cmd -ServerIP <IPv4>` for a terminal launch. `Avvia-Vacuula.cmd -LocalOnly` binds to `127.0.0.1`. Use `Prepara-Vacuula.cmd` to rebuild the dashboard after a source update. [Start script](./scripts/Start-Vacuula.ps1)
 
 ## Android preview
 
@@ -19,7 +19,7 @@ The **D3 di YNA** APK installs on ARM64 phones running Android 9 or later. Tap *
 
 To host the server on the phone, tap **Avvia server**. The app tests TCP ports `335` and `443`, whose availability depends on the device, kernel and system updates. If both are unavailable, it starts the server on port `8335` and shows the destination address and port for the LAN relay. On subsequent starts it tries the last successful port first. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
 
-The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the installer. In direct mode, use the address and web port shown in the app. In relay mode, use the relay's LAN address on web port `8050`. The relay forwards TCP `335` to the phone's `8335` for the D3 and TCP `8050` to the phone's `8050` during pairing. Keep the forwarding on the local network and reserve the addresses in DHCP. [Vacuula installer](https://github.com/vacuula/installer/releases)
+The app creates the database and certificate in its private storage on first launch. To move a D3 that is already paired with the PC, run pairing once with the installer. In direct mode, use the phone's address and web port. If the app shows `8335`, the **Raspberry Pi Pico 2 W** relay gives the robot port `335` on the LAN and forwards the web port during pairing. The phone and Pico then need to stay on while in use. [Pico relay guide](./bridge/pico2w/README.md#english)
 
 The Android dashboard covers cleaning, maps, driving, history and schedules. Original speaker playback, speech and Rave are available in the project's Windows setup.
 

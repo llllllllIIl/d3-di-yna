@@ -1,5 +1,6 @@
 # Byte-compiled / optimized / DLL files
 /.tools/
+/bridge/pico2w/config.py
 /server/web/
 /android/.gradle/
 /android/build/

@@ -1,53 +1,66 @@
 param([switch]$LocalOnly, [string]$ServerIP, [switch]$AtSignIn)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Windows-Common.ps1')
 $projectPath = Split-Path -Parent $PSScriptRoot
 $serverPath = Join-Path $projectPath 'server'
-$pythonPath = Join-Path $serverPath '.venv\Scripts\python.exe'
-if (-not (Test-Path -LiteralPath $pythonPath) -or -not (Test-Path -LiteralPath (Join-Path $serverPath 'web\index.html'))) {
-    throw 'Prima esegui Prepara-Vacuula.cmd.'
-}
-$env:GEN3_ENABLED = 'True'
-$env:GEN4_ENABLED = 'False'
-$env:GEN3_PORT = '335'
-$env:VACUULA_PORT = '8050'
-$env:TZ = 'Europe/Rome'
-if ($LocalOnly) {
-    $ServerIP = '127.0.0.1'
-} elseif (-not $ServerIP) {
-    # Use the home network, not the default route of WARP or another VPN.
-    $homeAddresses = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue |
-        Where-Object { $_.Status -eq 'Up' } |
-        ForEach-Object { Get-NetIPAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue } |
-        Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.AddressState -eq 'Preferred' } |
-        Select-Object -ExpandProperty IPAddress -Unique)
-    if ($homeAddresses.Count -ne 1) {
-        throw 'Indirizzo di casa ambiguo. Avvia con -ServerIP seguito dall''IPv4 Ethernet o Wi-Fi del PC.'
-    }
-    $ServerIP = $homeAddresses[0]
-}
-$serverAddress = Get-NetIPAddress -IPAddress $ServerIP -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object IPAddress -eq $ServerIP
-if ($AtSignIn) {
-    $networkDeadline = (Get-Date).AddSeconds(30)
-    while (-not $serverAddress -and (Get-Date) -lt $networkDeadline) {
-        Start-Sleep -Seconds 1
-        $serverAddress = Get-NetIPAddress -IPAddress $ServerIP -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object IPAddress -eq $ServerIP
-    }
-}
-if (-not $serverAddress) {
-    throw 'L''indirizzo ServerIP non appartiene a questo PC.'
-}
-if ($AtSignIn -and (Get-NetTCPConnection -LocalAddress $ServerIP -LocalPort 8050 -State Listen -ErrorAction SilentlyContinue)) {
-    Write-Output ('La porta web è già in ascolto su {0}.' -f $ServerIP)
+$startLock = Enter-VacuulaMutex $projectPath 'server' 0
+if (-not $startLock) {
+    Write-Output 'Il server di questa cartella e gia avviato o in preparazione.'
     return
 }
-$env:HOST_IP = $ServerIP
-$env:MDNS_ENABLED = if ($LocalOnly) { 'False' } else { 'True' }
 
-Write-Output ('D3 di YNA sul PC: http://{0}:8050/' -f $ServerIP)
-if (-not $LocalOnly) {
-    Write-Output ('Dal cellulare sulla stessa rete: http://{0}:8050/' -f $ServerIP)
+$transcriptStarted = $false
+try {
+    if ($AtSignIn) {
+        $logs = Join-Path $projectPath '.tools\windows'
+        New-Item -ItemType Directory -Force -Path $logs | Out-Null
+        Start-Transcript -Path (Join-Path $logs 'signin.log') | Out-Null
+        $transcriptStarted = $true
+    }
+    if ($LocalOnly) { $ServerIP = '127.0.0.1' }
+    $networkDeadline = (Get-Date).AddSeconds(30)
+    do {
+        if (-not $ServerIP) {
+            $homeAddresses = @(Get-VacuulaLanAddresses)
+            if ($homeAddresses.Count -eq 1) { $ServerIP = $homeAddresses[0] }
+        }
+        $serverAddress = $null
+        if ($ServerIP) {
+            $serverAddress = Get-NetIPAddress -IPAddress $ServerIP -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                Where-Object { $_.IPAddress -eq $ServerIP -and $_.AddressState -eq 'Preferred' }
+        }
+        if ($serverAddress -or -not $AtSignIn -or (Get-Date) -ge $networkDeadline) { break }
+        Start-Sleep -Seconds 1
+    } while ($true)
+    if (-not $ServerIP) { throw 'Scegli l''indirizzo Ethernet o Wi-Fi nel launcher o usa -ServerIP.' }
+    if (-not $serverAddress) { throw 'L''indirizzo ServerIP non e disponibile su questo PC.' }
+
+    $occupied = Get-NetTCPConnection -LocalPort 335, 8050 -State Listen -ErrorAction SilentlyContinue |
+        Where-Object LocalAddress -in @($ServerIP, '0.0.0.0', '::') |
+        Select-Object -First 1
+    if ($occupied) { throw "La porta $($occupied.LocalPort) e gia in uso su questo indirizzo." }
+
+    if (-not (Test-VacuulaPrepared $serverPath)) {
+        & (Join-Path $PSScriptRoot 'Prepare-Windows.ps1')
+    }
+    $env:HOST_IP = $ServerIP
+    $env:GEN3_ENABLED = 'True'
+    $env:GEN4_ENABLED = 'False'
+    $env:GEN3_PORT = '335'
+    $env:VACUULA_PORT = '8050'
+    $env:TZ = 'Europe/Rome'
+    $env:MDNS_ENABLED = if ($LocalOnly) { 'False' } else { 'True' }
+    $env:PYTHONUNBUFFERED = '1'
+
+    Write-Output ('Pannello D3 di YNA http://{0}:8050/' -f $ServerIP)
+    Push-Location $serverPath
+    try {
+        $python = Join-Path $serverPath '.venv\Scripts\python.exe'
+        & $python -c 'from vacuula_server import main; main()'
+        if ($LASTEXITCODE -ne 0) { throw "Il server si e chiuso con codice $LASTEXITCODE." }
+    } finally { Pop-Location }
+} finally {
+    if ($transcriptStarted) { Stop-Transcript | Out-Null }
+    $startLock.ReleaseMutex()
+    $startLock.Dispose()
 }
-Write-Output 'Il robot deve essere configurato con l''installer ufficiale prima del primo utilizzo.'
-Push-Location $serverPath
-try { & $pythonPath -c 'from vacuula_server import main; main()' }
-finally { Pop-Location }

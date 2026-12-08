@@ -4,14 +4,14 @@
 
 ## Avvio su Windows
 
-1. Installa Python 3.14, Node.js e pnpm. I comandi `python` e `pnpm` devono essere nel `PATH`. La build è stata verificata con Node.js 26 e pnpm 11.
-2. Clona il repository ed esegui `Prepara-Vacuula.cmd`. Lo script configura l'ambiente Python, il certificato e il database, poi compila la web app.
-3. Esegui `Avvia-Vacuula.cmd`. Sul cellulare collegato alla stessa rete, apri l'indirizzo mostrato nel terminale. Puoi aggiungere **D3 di YNA** alla schermata Home del telefono.
-4. Per associare un D3, indica l'indirizzo del PC nell'installer Vacuula. Per l'audio originale serve anche un ricevitore audio già configurato sul robot. [Installer Vacuula](https://github.com/vacuula/installer/releases)
+1. Clona il repository o estrai lo ZIP in una cartella scrivibile. Apri **D3-di-YNA.cmd** e premi **Avvia server**. Se Windows mostra più indirizzi, scegli quello Ethernet o Wi-Fi della rete del robot.
+2. Al primo avvio serve Internet. Il launcher scarica uv e Node.js e verifica i loro archivi con SHA-256. Prepara Python 3.14 e pnpm, installa le dipendenze dai lockfile, crea il certificato locale e il database e compila il pannello. Gli strumenti sono locali al repository e il riavvio riusa la configurazione esistente.
+3. Quando compare **Server attivo**, il pannello si apre sul PC. Sul telefono sulla stessa rete apri l'indirizzo mostrato nella finestra, oppure inseriscilo nell'app Android con **Usa il server del PC**.
+4. Per la prima associazione, inserisci l'indirizzo del pannello Windows nell'installer Vacuula. L'audio sull'altoparlante originale richiede un ricevitore e una chiave già configurati sul D3. Per MP3 e sintesi vocale valgono i requisiti nelle relative sezioni. [Installer Vacuula](https://github.com/vacuula/installer/releases)
 
-Il PC deve restare acceso durante l'uso. Se Windows trova più interfacce attive, passa l'IPv4 della rete di casa a `scripts/Start-Vacuula.ps1` tramite `-ServerIP`. `-LocalOnly` limita l'ascolto a `127.0.0.1` e disabilita l'annuncio mDNS. [Launcher Windows](./scripts/Start-Vacuula.ps1)
+Spunta **Avvia all'accesso a Windows** per avviare il server in background all'accesso del tuo utente, anche se il primo setup è ancora da fare. Il collegamento sta nella cartella Esecuzione automatica del tuo utente e salva l'IPv4 scelto. Togli la spunta per rimuoverlo. Il PC deve essere acceso e l'utente deve aver effettuato l'accesso. Una prenotazione DHCP mantiene stabile l'indirizzo. Se lo cambi, aggiorna il collegamento togliendo la spunta e rimettendola con il nuovo IPv4. [Launcher Windows](./scripts/Launcher-Windows.ps1)
 
-Per l'avvio automatico dopo l'accesso a Windows, usa un collegamento all'avviatore con `-ServerIP` e `-AtSignIn` nella cartella Esecuzione automatica del tuo utente. Il launcher attende la disponibilità dell'IPv4 locale e lascia in uso il servizio se la porta web è già in ascolto.
+**Apri i log** mostra `.tools/windows`, con i log di avvio manuale e automatico. Se il pannello si apre sul PC e il telefono non lo raggiunge, verifica l'accesso TCP alla `8050` dal telefono e alla `335` dal D3 sul profilo Rete privata del firewall di Windows. `Avvia-Vacuula.cmd -ServerIP <IPv4>` offre l'avvio da terminale. `Avvia-Vacuula.cmd -LocalOnly` usa solo `127.0.0.1`. Usa `Prepara-Vacuula.cmd` per ricompilare il pannello dopo un aggiornamento del codice. [Script di avvio](./scripts/Start-Vacuula.ps1)
 
 ## Anteprima Android
 
@@ -19,7 +19,7 @@ L'APK di **D3 di YNA** si installa su telefoni ARM64 con Android 9 o successivo.
 
 Per ospitare il server sul telefono premi **Avvia server**. L'app prova le porte TCP `335` e `443`, la cui disponibilità dipende dal modello, dal kernel e dagli aggiornamenti di sistema. Se entrambe sono indisponibili, avvia il server sulla porta `8335` e mostra l'indirizzo e la porta di destinazione per l'inoltro LAN. Alle accensioni successive riprova per prima la porta usata l'ultima volta. [Compatibilità con le porte riservate](https://github.com/termux/termux-packages/issues/30246)
 
-Al primo avvio l'app crea il database e il certificato nel proprio spazio privato. Per spostare un D3 già associato al PC, esegui una volta l'associazione con l'installer. In modalità diretta usa l'indirizzo e la porta web mostrati dall'app. In modalità con inoltro usa l'indirizzo LAN del ponte sulla porta web `8050`. Il ponte inoltra TCP `335` alla `8335` del telefono per il D3 e TCP `8050` alla `8050` del telefono durante l'associazione. Usa un inoltro limitato alla rete locale e riserva gli indirizzi in DHCP. [Installer Vacuula](https://github.com/vacuula/installer/releases)
+Al primo avvio l'app crea il database e il certificato nel proprio spazio privato. Per spostare un D3 già associato al PC, esegui una volta l'associazione con l'installer. In modalità diretta usa l'indirizzo e la porta web del telefono. Se l'app indica `8335`, il ponte **Raspberry Pi Pico 2 W** fornisce al robot la porta `335` sulla LAN e inoltra anche la porta web durante l'associazione. In seguito il telefono e il Pico devono restare accesi durante l'uso. [Guida al ponte Pico](./bridge/pico2w/README.md#italiano)
 
 Il pannello Android copre pulizia, mappe, guida, cronologia e programmazione. Audio sull'altoparlante, voce e Rave sono disponibili con la configurazione Windows del progetto.
 
