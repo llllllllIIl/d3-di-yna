@@ -15,7 +15,7 @@ export const THEME_STORAGE_KEY = 'vacuula.theme'
 export interface AccentOption {
     id: string
     label: string
-    /** Swatch colour for a future picker (dark-mode value). */
+    /** Swatch colour in the appearance picker. */
     preview: string
 }
 
@@ -25,6 +25,8 @@ export const ACCENTS: AccentOption[] = [
     { id: 'gold', label: 'Oro', preview: '#e5cc91' },
     { id: 'jade', label: 'Giada', preview: '#92d8c0' },
     { id: 'ice', label: 'Ghiaccio', preview: '#b3c9f0' },
+    { id: 'iris', label: 'Iris', preview: '#c4aff5' },
+    { id: 'copper', label: 'Rame', preview: '#edaa91' },
 ]
 export const DEFAULT_ACCENT = ACCENTS[0].id
 export const ACCENT_STORAGE_KEY = 'vacuula.accent'
@@ -55,15 +57,20 @@ const writeStorage = (key: string, value: string) => {
     }
 }
 
-export function getTheme(): ThemeMode {
+function readTheme(): ThemeMode {
     const stored = readStorage(THEME_STORAGE_KEY)
     return isThemeMode(stored) ? stored : DEFAULT_THEME
 }
 
-export function getAccent(): string {
+function readAccent(): string {
     const stored = readStorage(ACCENT_STORAGE_KEY)
     return ACCENTS.some(a => a.id === stored) ? (stored as string) : DEFAULT_ACCENT
 }
+
+let activeTheme = readTheme()
+let activeAccent = readAccent()
+const getTheme = () => activeTheme
+const getAccent = () => activeAccent
 
 /** Writes the current mode/accent to <html> (attributes, background, colour-scheme, theme-color). */
 export function applyTheme(mode: ThemeMode = getTheme(), accent: string = getAccent()) {
@@ -85,6 +92,7 @@ const subscribe = (fn: () => void) => {
 }
 
 export function setTheme(mode: ThemeMode) {
+    activeTheme = mode
     writeStorage(THEME_STORAGE_KEY, mode)
     applyTheme(mode, getAccent())
     notify()
@@ -92,10 +100,19 @@ export function setTheme(mode: ThemeMode) {
 
 export function setAccent(accent: string) {
     if (!ACCENTS.some(a => a.id === accent)) return
+    activeAccent = accent
     writeStorage(ACCENT_STORAGE_KEY, accent)
     applyTheme(getTheme(), accent)
     notify()
 }
+
+window.addEventListener('storage', event => {
+    if (event.key !== null && event.key !== THEME_STORAGE_KEY && event.key !== ACCENT_STORAGE_KEY) return
+    activeTheme = readTheme()
+    activeAccent = readAccent()
+    applyTheme()
+    notify()
+})
 
 export function useTheme() {
     const theme = useSyncExternalStore(subscribe, getTheme, () => DEFAULT_THEME)

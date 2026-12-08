@@ -3,7 +3,7 @@
  *
  * Two independent axes, both set as attributes on <html>:
  *   data-theme  = "dark" | "soft" | "light"   -> surfaces, text, borders, status colours
- *   data-accent = "mint" | "gold" | "jade" | "ice" -> brand/accent colour
+ *   data-accent -> brand/accent colour registered in src/theme/index.ts
  *
  * Dark + mint are the defaults and are declared on plain :root so the page is
  * correct even before any attribute is set. To add an accent, add one block
@@ -186,6 +186,18 @@
   --on-accent: #152840;
 }
 
+:root[data-accent="iris"] {
+  --accent: #c4aff5;
+  --accent-hover: #dbcafa;
+  --on-accent: #291a43;
+}
+
+:root[data-accent="copper"] {
+  --accent: #edaa91;
+  --accent-hover: #f9c5ae;
+  --on-accent: #381b13;
+}
+
 :root[data-theme="light"][data-accent="gold"] {
   --accent: #78551e;
   --accent-hover: #614214;
@@ -201,6 +213,18 @@
 :root[data-theme="light"][data-accent="ice"] {
   --accent: #395d8b;
   --accent-hover: #294d7c;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme="light"][data-accent="iris"] {
+  --accent: #5e3b99;
+  --accent-hover: #4a2d7a;
+  --on-accent: #ffffff;
+}
+
+:root[data-theme="light"][data-accent="copper"] {
+  --accent: #93482f;
+  --accent-hover: #753622;
   --on-accent: #ffffff;
 }
 
@@ -278,7 +302,7 @@ body {
   --map-run-opacity: 0.9;
 }
 
-:root:is([data-accent="gold"], [data-accent="jade"], [data-accent="ice"]) {
+:root[data-accent]:not([data-accent="mint"]) {
   --map-wall: var(--accent);
   --map-line: var(--accent);
   --map-crosshair: var(--accent);

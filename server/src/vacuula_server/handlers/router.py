@@ -4,15 +4,13 @@ import logging
 from vacuula_server.constants import BASE_DIR
 from vacuula_server.handlers.route_matcher import BrainslugHandler, BEEHIVE_ROUTES, NUCLEO_ROUTES, APP_ROUTES, S3_ROUTES
 import json
+import os
 import socket
-import uuid
 
 from pathlib import Path
 import mimetypes
 WEB_ROOT = BASE_DIR / "web"
 WEB_ROOT_RESOLVED = WEB_ROOT.resolve()
-
-SERVER_BOOT_ID = f"\"{uuid.uuid4().hex[:12]}\""
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +62,6 @@ class RouterHandler(BaseHTTPRequestHandler):
             self.send_bad_request("Invalid JSON body")
             return None
 
-    # Serve index.html and other files once per boot
-    # Serve files from assets folder with long long cache
-    # hash will change on update, and since index.html is checked per boot, will be good
     def serve_web(self):
         relative = self.path.split("?", 1)[0]
         requested = (WEB_ROOT / relative.lstrip("/")).resolve()
@@ -84,23 +79,16 @@ class RouterHandler(BaseHTTPRequestHandler):
 
         parts = requested.relative_to(WEB_ROOT_RESOLVED).parts
         is_hashed_asset = len(parts) > 1 and parts[0] == "assets"
-
-        if is_hashed_asset:
-            cache_control = "public, max-age=31536000, immutable"
-        else:
-            cache_control = "no-cache"
-            inm = self.headers.get("If-None-Match")
-            if inm and SERVER_BOOT_ID in (tag.strip() for tag in inm.split(",")):
-                self.send_response(304)
-                self.send_header("ETag", SERVER_BOOT_ID)
-                self.send_header("Cache-Control", cache_control)
-                self.send_header("Content-Length", "0")
-                self.send_header("Connection", "close")
-                self.end_headers()
-                return
-
+        cache_control = "public, max-age=31536000, immutable" if is_hashed_asset else "no-cache"
         try:
-            content = requested.read_bytes()
+            with requested.open("rb") as source:
+                # Opening before stat keeps the validator paired with the file
+                # we serve, including when a new build replaces it mid-request.
+                info = os.fstat(source.fileno())
+                etag = f'\"{info.st_mtime_ns:x}-{info.st_size:x}\"'
+                validators = self.headers.get("If-None-Match", "").split(",")
+                cached = not is_hashed_asset and etag in (tag.strip() for tag in validators)
+                content = b"" if cached else source.read()
         except OSError:
             self.send_internal_error("Was not able to read files for webserver, did you build the frontend?")
             return
@@ -108,10 +96,10 @@ class RouterHandler(BaseHTTPRequestHandler):
         content_type, _ = mimetypes.guess_type(str(requested))
         content_type = content_type or "application/octet-stream"
 
-        self.send_response(200)
+        self.send_response(304 if cached else 200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
-        self.send_header("ETag", SERVER_BOOT_ID)
+        self.send_header("ETag", etag)
         self.send_header("Cache-Control", cache_control)
         self.send_header("Connection", "close")
         self.end_headers()

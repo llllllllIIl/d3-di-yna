@@ -21,7 +21,7 @@
     border: 1px solid $border;
     border-radius: 999px;
     box-shadow: $shadow-md;
-    animation: toastIn 0.18s ease-out;
+    animation: toastIn var(--d3-transition, .18s) ease-out var(--loading-delay, 0ms) both;
 }
 
 .ring {
@@ -31,7 +31,7 @@
     border: 2px solid $accent-ring;
     border-top-color: $accent;
     border-radius: 50%;
-    animation: spin 1s linear infinite;
+    animation: var(--loading-motion, spin) 1s linear infinite;
 }
 
 .message {

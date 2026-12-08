@@ -3,11 +3,11 @@
 .card {
     overflow: hidden;
     border: 1px solid $border;
-    border-radius: 1rem;
-    background: $surface;
+    border-radius: 1.6rem;
+    background: var(--d3-panel, #{$surface});
     color: $text-muted;
     p { padding: 1.5rem; }
-    canvas { display: block; width: 100%; height: auto; }
+    canvas { display: block; width: 100%; height: auto; max-height: 58vh; object-fit: contain; background: var(--map-bg); }
 }
 
 .meta {
@@ -15,7 +15,7 @@
     justify-content: space-between;
     align-items: baseline;
     gap: .6rem;
-    padding: .85rem 1.05rem;
+    padding: 1.25rem 1.5rem;
     border-bottom: 1px solid $border;
     font-size: 1.25rem;
     strong { color: $text-primary; }

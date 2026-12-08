@@ -2,6 +2,22 @@ export const DEFAULT_D3_NAME = 'D3 di YNA'
 const PREVIOUS_DEFAULT_D3_NAME = 'D3 di Luca'
 const NAME_KEY = 'vacuula.d3.name'
 const VOLUME_KEY = 'vacuula.d3.volume'
+const APPEARANCE_KEY = 'vacuula.d3.appearance'
+
+export const shortcuts = [
+    { id: 'rave', label: 'Rave' },
+    { id: 'map', label: 'Mappa' },
+    { id: 'audio', label: 'Brani' },
+    { id: 'none', label: 'Nessuna' },
+] as const
+
+export type D3Appearance = {
+    density: 'comfortable' | 'compact'
+    motion: 'auto' | 'reduced'
+    shortcut: (typeof shortcuts)[number]['id']
+}
+
+const defaultAppearance: D3Appearance = { density: 'comfortable', motion: 'auto', shortcut: 'rave' }
 
 function read(key: string) {
     try { return localStorage.getItem(key) } catch { return null }
@@ -30,4 +46,22 @@ export function getD3Volume() {
 
 export function saveD3Volume(volume: number) {
     write(VOLUME_KEY, String(volume))
+}
+
+export function getD3Appearance(): D3Appearance {
+    const stored = read(APPEARANCE_KEY)
+    if (!stored) return defaultAppearance
+    try {
+        const saved: Partial<D3Appearance> | null = JSON.parse(stored)
+        const shortcut = shortcuts.find(option => option.id === saved?.shortcut)
+        return {
+            density: saved?.density === 'compact' ? 'compact' : defaultAppearance.density,
+            motion: saved?.motion === 'reduced' ? 'reduced' : defaultAppearance.motion,
+            shortcut: shortcut?.id ?? defaultAppearance.shortcut,
+        }
+    } catch { return defaultAppearance }
+}
+
+export function saveD3Appearance(appearance: D3Appearance) {
+    write(APPEARANCE_KEY, JSON.stringify(appearance))
 }

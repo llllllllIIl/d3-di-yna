@@ -319,7 +319,10 @@ public final class MainActivity extends Activity {
         address.setText(title);
         if (!url.equals(dashboard)) {
             dashboard = url;
-            browser.loadUrl(url.toString());
+            // A new APK should fetch the current dashboard on first open,
+            // including when updating from a PC server with the old cache tag.
+            Uri entry = url.buildUpon().appendQueryParameter("app", getString(R.string.dashboard_revision)).build();
+            browser.loadUrl(entry.toString());
         }
     }
 

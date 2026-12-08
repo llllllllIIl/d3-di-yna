@@ -109,7 +109,7 @@ export default function Audio({ serial, connected, canRave, library, refresh }: 
                 onClick={() => void run(() => post(`${base}/audio/speak`, { text: phrase, volume }))}><IoVolumeHighOutline aria-hidden="true" /> Pronuncia</button>
             {library?.speech && !library.speech.available && <p className={styles.muted}>{library.speech.reason}</p>}
         </section>}
-        {section === 'rave' && <section className={styles.card} aria-labelledby="d3-rave">
+        {section === 'rave' && <section className={`${styles.card} ${styles.raveCard}`} aria-labelledby="d3-rave">
             <div className={styles.track}>
                 <span className={styles.mediaIcon}><IoFlashOutline aria-hidden="true" /></span>
                 <div>

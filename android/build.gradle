@@ -11,8 +11,9 @@ android {
         applicationId 'app.yna.d3'
         minSdk 28
         targetSdk 36
-        versionCode 4
-        versionName '0.1.3'
+        versionCode 5
+        versionName '0.1.4'
+        resValue 'string', 'dashboard_revision', versionName
         resValue 'string', 'desktop_default_url', providers.gradleProperty('desktopServer').getOrElse('')
         ndk { abiFilters 'arm64-v8a' }
     }

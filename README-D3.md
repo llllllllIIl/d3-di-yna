@@ -82,7 +82,7 @@ Per preparare una traccia intera, installa FFmpeg nel `PATH` ed esegui il comand
 
 | Voce | Funzionamento |
 | --- | --- |
-| **Personalizza** | Nome dell'app, colore e tema scuro, morbido o chiaro. Ogni browser salva le proprie preferenze. |
+| **Personalizza** | Nome nell'app, tre temi, sei colori, densità, animazioni e scorciatoia in Casa. |
 | **Cronologia** | Mostra data, durata, area e stato delle pulizie archiviate sul PC. Le mappe recuperabili possono essere ripristinate. |
 | **Programmazione** | Legge e aggiorna gli eventi settimanali del robot con giorno, ora, profilo e zona se disponibile. La pagina mostra il fuso orario del server. |
 | **Impostazioni** | Informazioni sul robot, nome registrato sul server, suoni di sistema e promemoria per contenitore, filtro e spazzola. |
@@ -90,6 +90,8 @@ Per preparare una traccia intera, installa FFmpeg nel `PATH` ed esegui il comand
 | **Videocamera** | Mostra un flusso MJPEG di una videocamera separata. Il browser accetta URL HTTP o HTTPS con IPv4 privata e senza credenziali nell'URL, poi apre il flusso direttamente. |
 
 La vista mappa legge il laser del D3. La vista video richiede una videocamera raggiungibile dal telefono. [Sezioni dell'app](./app/src/pages/d3/d3.tsx) · [Vista video](./app/src/pages/d3/camera.tsx)
+
+Apri **Personalizza** dall'icona della tavolozza o da **Altro**. Il menu è in basso sul cellulare e laterale su schermi larghi. La vista **Compatta** riduce spaziature e altezza della scheda del D3 mantenendo le dimensioni dei comandi touch. **Come il dispositivo** segue la preferenza di movimento del sistema. Con **Ridotte** puoi fermare le animazioni dell'interfaccia anche quando il sistema le consente. Nome, aspetto e scorciatoia restano nel browser o nella WebView Android che li ha salvati. [Impostazioni dell'interfaccia](./app/src/pages/d3/customize.tsx) · [Preferenze locali](./app/src/pages/d3/preferences.ts)
 
 ## API principali
 

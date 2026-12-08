@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { IoBatteryChargingOutline, IoCalendarOutline, IoChevronForward, IoColorPaletteOutline, IoEllipsisHorizontal, IoFlashOutline, IoGameControllerOutline, IoHomeOutline, IoMapOutline, IoPause, IoPlay, IoScanOutline, IoSettingsOutline, IoStatsChartOutline, IoStop, IoVideocamOutline, IoVolumeHighOutline } from 'react-icons/io5'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { IoBatteryChargingOutline, IoCalendarOutline, IoChevronForward, IoColorPaletteOutline, IoEllipsisHorizontal, IoFlashOutline, IoGameControllerOutline, IoHomeOutline, IoMapOutline, IoMusicalNotesOutline, IoPause, IoPlay, IoRefreshOutline, IoScanOutline, IoSettingsOutline, IoStatsChartOutline, IoStop, IoVideocamOutline, IoVolumeHighOutline } from 'react-icons/io5'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { BASE_PATH } from '../../http'
 import AppLoadingIndicator from '../../components/appLoadingIndicator/appLoadingIndicator'
@@ -21,7 +21,7 @@ import Audio from './audio'
 import Camera from './camera'
 import CleaningProfile from './cleaningProfile'
 import Customize from './customize'
-import { DEFAULT_D3_NAME, getD3Name, saveD3Name } from './preferences'
+import { DEFAULT_D3_NAME, getD3Appearance, getD3Name, saveD3Appearance, saveD3Name } from './preferences'
 import { post, request, robotPath, type AudioLibrary } from './d3Api'
 import styles from './d3.module.scss'
 
@@ -41,6 +41,11 @@ const more = [
     { to: '/camera', label: 'Videocamera', Icon: IoVideocamOutline },
 ]
 const brushHint = 'Spegni il D3 e controlla che il rullo centrale e le sue estremità siano liberi.'
+const homeShortcuts = {
+    rave: { to: '/audio?tab=rave', label: 'Rave', detail: 'Musica e movimento', Icon: IoFlashOutline },
+    map: { to: '/map', label: 'Mappa', detail: 'Pianta e scansione', Icon: IoMapOutline },
+    audio: { to: '/audio', label: 'Brani', detail: 'Altoparlante del D3', Icon: IoMusicalNotesOutline },
+}
 
 function stateLabel(connected: boolean, state?: GetRobotStateResponse) {
     if (!connected) return 'Non connesso'
@@ -72,6 +77,7 @@ export default function D3App({ serial, connected }: { serial: string; connected
     const [playbackStopping, setPlaybackStopping] = useState(false)
     const [playbackNotice, setPlaybackNotice] = useState('')
     const [name, setName] = useState(getD3Name)
+    const [appearance, setAppearance] = useState(getD3Appearance)
     const base = robotPath(serial)
     const refresh = useCallback(async () => {
         const latest = ++version.current
@@ -132,7 +138,7 @@ export default function D3App({ serial, connected }: { serial: string; connected
     }, [])
 
     useEffect(() => { document.title = name }, [name])
-    useEffect(() => { viewport.current?.scrollTo(0, 0) }, [pathname, search])
+    useLayoutEffect(() => { viewport.current?.scrollTo(0, 0) }, [pathname, search])
 
     const available = connected ? state?.availableCommands : undefined
     const error = connected ? state?.error : undefined
@@ -147,7 +153,10 @@ export default function D3App({ serial, connected }: { serial: string; connected
     const canDrive = !!(connected && state?.state === RobotState.IDLE && !state.error && !state.details.isDocked && !state.details.isCharging)
     const exploring = state?.action === RobotAction.EXPLORING_MAP || state?.action === RobotAction.CREATING_UPLOADING_MAP
     const charge = connected ? state?.details.charge : undefined
-    const RobotLabel = state?.meta?.modelName?.match(/BotVac(D[3-7])/i)?.[1] ?? 'D3'
+    const robotModel = state?.meta?.modelName?.match(/BotVac(D[3-7])/i)?.[1] ?? 'D3'
+    const working = !!(connected && !error && state?.state === RobotState.BUSY)
+    const shortcut = appearance.shortcut === 'none' ? undefined : homeShortcuts[appearance.shortcut]
+    const shortcutPlaying = appearance.shortcut === 'rave' && raveActive
 
     useEffect(() => {
         if (!raveActive && !soundPlaying && playbackNotice) setPlaybackNotice('')
@@ -195,86 +204,115 @@ export default function D3App({ serial, connected }: { serial: string; connected
             : !canExplore && connected && <p className={styles.muted}>Per iniziare la scansione, metti il D3 sulla base e attendi che sia fermo.</p>}
     </>
 
-    return <div className={styles.app} lang="it">
+    return <div className={styles.app} lang="it" data-density={appearance.density} data-motion={appearance.motion}>
         <div className={styles.loading}><AppLoadingIndicator label="Caricamento…" /></div>
         <header className={styles.top}>
             <div className={styles.identity}>
-                <img src={`${BASE_PATH}/favicon-d3.svg`} alt="" />
-                <div><strong>{name}</strong><span><i className={connected ? styles.online : ''} />{connected ? 'Connesso' : 'Offline'} · Neato {RobotLabel}</span></div>
+                <img src={`${BASE_PATH}/favicon-d3.svg`} alt="" width={42} height={42} />
+                <div><strong>{name}</strong><span><i className={connected ? styles.online : ''} aria-hidden="true" />Neato {robotModel} · {connected ? 'Connesso' : 'Offline'}</span></div>
             </div>
-            <span className={styles.battery} aria-label={charge === undefined ? 'Batteria non disponibile' : `Batteria ${charge}%`}>
-                {state?.details.isCharging ? <IoBatteryChargingOutline aria-hidden="true" /> : <span className={styles.batteryGauge} aria-hidden="true">
-                    <i style={{ width: `${charge ?? 0}%` }} />
-                </span>}{charge === undefined ? '—' : `${charge}%`}
-            </span>
+            <Link to="/personalizza" className={styles.iconButton} aria-label="Personalizza app" title="Personalizza">
+                <IoColorPaletteOutline aria-hidden="true" />
+            </Link>
         </header>
         <div className={styles.viewport} ref={viewport}>
-            <Routes>
-                <Route index element={<main className={styles.page}>
-                    <section className={styles.hero} aria-label="Stato del robot">
-                        <div className={styles.heroCopy}><h1>Pulizia</h1><p role="status" className={styles.robotState}
-                            data-tone={error ? 'error' : connected ? 'online' : 'offline'}>{stateLabel(connected, state)}</p></div>
-                        <div className={styles.heroArt} aria-hidden="true"><img src={`${BASE_PATH}/d3-robot.webp`} alt=""
-                            onError={event => { if (!event.currentTarget.src.endsWith('/icons/icon-robot-512.png')) event.currentTarget.src = `${BASE_PATH}/icons/icon-robot-512.png` }} /></div>
-                    </section>
-                    {error === RobotError.DUSTBIN_MISSING && <p className={styles.fault}>Rimetti il contenitore della polvere per avviare la pulizia.</p>}
-                    {error === RobotError.BRUSH_OVERLOAD && <p className={styles.fault}>{brushHint}</p>}
-                    <div className={styles.actions}>
-                        <button className={`${styles.button} ${styles.primary} ${styles.mainAction}`} disabled={raveMoving || busy || !(available?.start || available?.pause || available?.resume)} onClick={() => void command(mainAction)}>
-                            {available?.pause ? <IoPause aria-hidden="true" /> : <IoPlay aria-hidden="true" />}{available?.pause ? 'Metti in pausa' : available?.resume ? 'Riprendi pulizia' : 'Avvia pulizia'}
-                        </button>
-                        {(available?.stop || available?.goToBase) && <div className={styles.secondaryActions}>
-                            {available.stop && <button className={`${styles.button} ${styles.quiet} ${styles.danger}`} disabled={raveMoving || busy}
-                                onClick={() => void command('stopCleaning')}><IoStop aria-hidden="true" /> Ferma</button>}
-                            {available.goToBase && <button className={`${styles.button} ${styles.quiet}`} disabled={raveMoving || busy}
-                                onClick={() => void command('sendToBase')}><IoHomeOutline aria-hidden="true" /> Torna alla base</button>}
-                        </div>}
-                        <CleaningProfile compact disabled={busy || raveMoving || !!(available && !available.start)} />
-                    </div>
-                    <Link to="/audio?tab=rave" className={styles.shortcut}>
-                        <span className={styles.shortcutIcon}><IoFlashOutline aria-hidden="true" /></span>
-                        <span><strong>Rave</strong><small>{raveActive ? 'In corso' : 'Musica e movimento'}</small></span>
-                        <IoChevronForward aria-hidden="true" />
-                    </Link>
-                </main>} />
-                <Route path="map" element={<main className={styles.page}>
-                    <h1>Mappa</h1>
-                    <SavedGen3Map serial={serial} version={mapVersion} scanning={exploring} />
-                    <div className={styles.stack}>{mapScan}{exploring && available?.stop && <button className={`${styles.button} ${styles.danger}`} disabled={busy} onClick={() => void command('stopCleaning')}>Ferma scansione</button>}</div>
-                    <div className={styles.split}>
-                        <button className={styles.button} onClick={() => setMapVersion(v => v + 1)}>Aggiorna</button>
-                        {connected && <Link className={styles.button} to="/map/manage">Gestisci</Link>}
-                    </div>
-                </main>} />
-                <Route path="map/manage" element={connected ? <RequireRobot><Map /></RequireRobot> : <Navigate to="/map" replace />} />
-                <Route path="control" element={<Control serial={serial} canDrive={canDrive && !raveMoving} connected={connected}
-                    docked={!!state?.details.isDocked || !!state?.details.isCharging} fault={driveFault} />} />
-                <Route path="audio" element={<Audio serial={serial} connected={connected} canRave={canDrive} library={library} refresh={refresh} />} />
-                <Route path="more" element={<main className={styles.page}>
-                    <h1>Altro</h1>
-                    <div className={styles.links}>
-                        {more.map(({ to, label, Icon }) =>
-                            <Link to={to} key={to}><Icon aria-hidden="true" /><span>{label}</span><IoChevronForward aria-hidden="true" /></Link>)}
-                    </div>
-                    {Object.entries(robots ?? {}).filter(([id, info]) => id !== serial && info.connected).map(([id, info]) =>
-                        <button key={id} className={styles.button} onClick={() => selectRobot(id)}>{info.name}</button>)}
-                </main>} />
-                <Route path="runs" element={robot?.type === RobotType.NeatoGen3 && connected ? <Runs /> : <OfflineMore />} />
-                <Route path="schedule" element={robot?.type === RobotType.NeatoGen3 && connected ? <Schedule /> : <OfflineMore />} />
-                <Route path="settings" element={robot?.type === RobotType.NeatoGen3 && connected ? <Settings /> : <OfflineMore />} />
-                <Route path="personalizza" element={<Customize name={name} onSave={value => {
-                    const saved = saveD3Name(value)
-                    setName(saved)
-                    return saved
-                }} />} />
-                <Route path="advanced" element={robot?.type === RobotType.NeatoGen3 && connected ? <Home /> : <OfflineMore />} />
-                <Route path="camera" element={<Camera />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            {notice && <p className={styles.notice} role="status">{notice}</p>}
+            <div className={styles.route} key={pathname}>
+                <Routes>
+                    <Route index element={<main className={`${styles.page} ${styles.dashboard}`}>
+                        <section className={styles.hero} aria-label="Stato del robot" data-working={working}>
+                            <div className={styles.heroArt} aria-hidden="true">
+                                <span className={styles.heroOrbit} />
+                                <img src={`${BASE_PATH}/d3-robot.webp`} alt="" width={600} height={476} fetchPriority="high"
+                                    onError={event => { if (!event.currentTarget.src.endsWith('/icons/icon-robot-512.png')) event.currentTarget.src = `${BASE_PATH}/icons/icon-robot-512.png` }} />
+                            </div>
+                            <div className={styles.heroCopy}>
+                                <div>
+                                    <h1>Pulizia</h1>
+                                    <p role="status" className={styles.robotState}
+                                        data-tone={error ? 'error' : connected ? 'online' : 'offline'}>{stateLabel(connected, state)}</p>
+                                </div>
+                                <div className={styles.battery}>
+                                    <span className={styles.batteryLabel}>
+                                        {state?.details.isCharging && connected && <IoBatteryChargingOutline aria-hidden="true" />} Batteria
+                                    </span>
+                                    <strong>{charge === undefined ? '—' : `${charge}%`}</strong>
+                                    <span className={styles.batteryTrack} aria-hidden="true">
+                                        <i style={{ width: `${Math.min(100, Math.max(0, charge ?? 0))}%` }} />
+                                    </span>
+                                </div>
+                            </div>
+                        </section>
+                        <section className={`${styles.card} ${styles.actions}`} aria-label="Comandi di pulizia">
+                            {error === RobotError.DUSTBIN_MISSING && <p className={styles.fault}>Rimetti il contenitore della polvere per avviare la pulizia.</p>}
+                            {error === RobotError.BRUSH_OVERLOAD && <p className={styles.fault}>{brushHint}</p>}
+                            <button className={`${styles.button} ${styles.primary} ${styles.mainAction}`} aria-busy={busy}
+                                disabled={raveMoving || busy || !(available?.start || available?.pause || available?.resume)} onClick={() => void command(mainAction)}>
+                                {available?.pause ? <IoPause aria-hidden="true" /> : <IoPlay aria-hidden="true" />}
+                                {available?.pause ? 'Metti in pausa' : available?.resume ? 'Riprendi pulizia' : 'Avvia pulizia'}
+                            </button>
+                            {(available?.stop || available?.goToBase) && <div className={styles.secondaryActions}>
+                                {available.stop && <button className={`${styles.button} ${styles.quiet} ${styles.danger}`} disabled={raveMoving || busy}
+                                    onClick={() => void command('stopCleaning')}><IoStop aria-hidden="true" /> Ferma</button>}
+                                {available.goToBase && <button className={`${styles.button} ${styles.quiet}`} disabled={raveMoving || busy}
+                                    onClick={() => void command('sendToBase')}><IoHomeOutline aria-hidden="true" /> Torna alla base</button>}
+                            </div>}
+                            <CleaningProfile disabled={busy || raveMoving || !!(available && !available.start)} />
+                            {notice && <p className={styles.notice} role="status">{notice}</p>}
+                        </section>
+                        {shortcut && <Link to={shortcut.to} className={styles.shortcut}>
+                            <span className={styles.shortcutIcon}><shortcut.Icon aria-hidden="true" /></span>
+                            <span><strong>{shortcut.label}</strong><small>{shortcutPlaying ? 'In corso' : shortcut.detail}</small></span>
+                            {shortcutPlaying && <SoundBars />}
+                            <IoChevronForward className={styles.shortcutArrow} aria-hidden="true" />
+                        </Link>}
+                    </main>} />
+                    <Route path="map" element={<main className={`${styles.page} ${styles.mapPage}`}>
+                        <div className={styles.pageHeading}><h1>Mappa</h1></div>
+                        <SavedGen3Map serial={serial} version={mapVersion} scanning={exploring} />
+                        <section className={styles.card} aria-label="Comandi della mappa">
+                            {mapScan}
+                            {exploring && available?.stop && <button className={`${styles.button} ${styles.danger}`} disabled={busy}
+                                onClick={() => void command('stopCleaning')}><IoStop aria-hidden="true" /> Ferma scansione</button>}
+                            <div className={connected ? styles.split : styles.stack}>
+                                <button className={styles.button} onClick={() => setMapVersion(v => v + 1)}>
+                                    <IoRefreshOutline aria-hidden="true" /> Aggiorna</button>
+                                {connected && <Link className={styles.button} to="/map/manage">Gestisci</Link>}
+                            </div>
+                            {notice && <p className={styles.notice} role="status">{notice}</p>}
+                        </section>
+                    </main>} />
+                    <Route path="map/manage" element={connected ? <RequireRobot><Map /></RequireRobot> : <Navigate to="/map" replace />} />
+                    <Route path="control" element={<Control serial={serial} canDrive={canDrive && !raveMoving} connected={connected}
+                        docked={!!state?.details.isDocked || !!state?.details.isCharging} fault={driveFault} />} />
+                    <Route path="audio" element={<Audio serial={serial} connected={connected} canRave={canDrive} library={library} refresh={refresh} />} />
+                    <Route path="more" element={<main className={styles.page}>
+                        <h1>Altro</h1>
+                        <div className={styles.links}>
+                            {more.map(({ to, label, Icon }) =>
+                                <Link to={to} key={to}><Icon aria-hidden="true" /><span>{label}</span><IoChevronForward aria-hidden="true" /></Link>)}
+                        </div>
+                        {Object.entries(robots ?? {}).filter(([id, info]) => id !== serial && info.connected).map(([id, info]) =>
+                            <button key={id} className={styles.button} onClick={() => selectRobot(id)}>{info.name}</button>)}
+                    </main>} />
+                    <Route path="runs" element={robot?.type === RobotType.NeatoGen3 && connected ? <Runs /> : <OfflineMore />} />
+                    <Route path="schedule" element={robot?.type === RobotType.NeatoGen3 && connected ? <Schedule /> : <OfflineMore />} />
+                    <Route path="settings" element={robot?.type === RobotType.NeatoGen3 && connected ? <Settings /> : <OfflineMore />} />
+                    <Route path="personalizza" element={<Customize name={name} appearance={appearance} onChange={value => {
+                        saveD3Appearance(value)
+                        setAppearance(value)
+                    }} onSave={value => {
+                        const saved = saveD3Name(value)
+                        setName(saved)
+                        return saved
+                    }} />} />
+                    <Route path="advanced" element={robot?.type === RobotType.NeatoGen3 && connected ? <Home /> : <OfflineMore />} />
+                    <Route path="camera" element={<Camera />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+            </div>
         </div>
         {(raveActive || soundPlaying) && <div className={styles.activity}>
-            <IoVolumeHighOutline className={styles.activityIcon} aria-hidden="true" />
+            <span className={styles.activityIcon}><SoundBars /></span>
             <div className={styles.activityText}>
                 <strong>{raveActive ? rave.move ? 'Rave' : 'Solo brano' : 'Audio sul D3'}</strong>
                 <span role="status">{playbackNotice || (raveActive ? rave.message : sound?.message)}</span>
@@ -295,4 +333,8 @@ export default function D3App({ serial, connected }: { serial: string; connected
 
 function OfflineMore() {
     return <main className={styles.page}><p role="status">Collega il D3 per aprire questa sezione.</p><Link className={styles.button} to="/more">Torna ad Altro</Link></main>
+}
+
+function SoundBars() {
+    return <span className={styles.soundBars} aria-hidden="true"><i /><i /><i /><i /></span>
 }

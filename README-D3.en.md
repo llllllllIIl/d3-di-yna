@@ -82,7 +82,7 @@ To prepare a full track, put FFmpeg on your `PATH` and run the command from the 
 
 | Screen | How it works |
 | --- | --- |
-| **Personalizza** | Sets the app's display name, accent colour and dark, soft or light theme. Each browser stores its own preferences. |
+| **Personalizza** | Sets the display name, one of three themes and six colours, density, motion and the Home shortcut. |
 | **Cronologia** | Shows dates, durations, areas and statuses for cleaning runs archived on the PC. Recoverable floor plans can be restored. |
 | **Programmazione** | Reads and updates the robot's weekly schedule with day, time, profile and zone where available. The screen shows the server's time zone. |
 | **Impostazioni** | Robot details, the name registered on the server, system sounds and dustbin, filter and brush reminders. |
@@ -90,6 +90,8 @@ To prepare a full track, put FFmpeg on your `PATH` and run the command from the 
 | **Videocamera** | Displays an MJPEG feed from a separate camera. The browser accepts an HTTP or HTTPS URL with a private IPv4 address and no embedded credentials, then loads the stream directly. |
 
 The map uses the D3's laser data. The video view requires a camera that the phone can reach. [App sections](./app/src/pages/d3/d3.tsx) · [Video view](./app/src/pages/d3/camera.tsx)
+
+Open **Personalizza** from the palette icon or **Altro**. Navigation sits at the bottom on phones and at the side on wide screens. **Compatta** tightens spacing and reduces the height of the D3 card while keeping the touch targets the same size. **Come il dispositivo** follows the system motion preference. **Ridotte** lets you reduce interface motion even when the system allows it. The display name, appearance and shortcut are stored in the browser or Android WebView that saved them. [Interface settings](./app/src/pages/d3/customize.tsx) · [Local preferences](./app/src/pages/d3/preferences.ts)
 
 ## Main API routes
 

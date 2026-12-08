@@ -25,10 +25,10 @@ export default function Control({ serial, canDrive, connected, docked, fault }: 
     const pointer = useRef<number | null>(null)
     const key = useRef<string | null>(null)
     const lifetime = useRef(0)
+    const knob = useRef<HTMLSpanElement>(null)
     const [ready, setReady] = useState(false)
     const [opening, setOpening] = useState(false)
     const [message, setMessage] = useState('')
-    const [stick, setStick] = useState({ x: 0, y: 0 })
 
     const clearHold = useCallback(() => {
         clearInterval(timer.current)
@@ -36,7 +36,10 @@ export default function Control({ serial, canDrive, connected, docked, fault }: 
         currentCombo.current = 'stop'
         pointer.current = null
         key.current = null
-        setStick({ x: 0, y: 0 })
+        if (knob.current) {
+            delete knob.current.dataset.held
+            knob.current.style.removeProperty('transform')
+        }
     }, [])
 
     const close = useCallback((notify = true) => {
@@ -119,7 +122,10 @@ export default function Control({ serial, canDrive, connected, docked, fault }: 
     }
 
     function aim(combo: Combo, x: number, y: number) {
-        setStick({ x, y })
+        if (knob.current) {
+            knob.current.dataset.held = 'true'
+            knob.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
+        }
         if (combo === currentCombo.current) return
         currentCombo.current = combo
         clearInterval(timer.current)
@@ -163,7 +169,8 @@ export default function Control({ serial, canDrive, connected, docked, fault }: 
 
     return <main className={ui.page}>
         <h1>Guida manuale</h1>
-        <section className={ui.card} aria-label="Joystick">
+        <section className={`${ui.card} ${styles.console}`} aria-label="Joystick">
+            <p className={fault ? ui.fault : styles.status} role="status" data-active={ready && !fault}>{status}</p>
             <CleaningProfile disabled={opening || ready} />
             <button type="button" disabled={!ready || !!fault} className={styles.pad}
                 aria-label="Joystick. Tieni premuto e trascina, oppure usa i tasti freccia."
@@ -184,16 +191,15 @@ export default function Control({ serial, canDrive, connected, docked, fault }: 
                     aim(combo, combo === 'pivot-left' ? -42 : combo === 'pivot-right' ? 42 : 0,
                         combo === 'forward' ? -42 : combo === 'back' ? 42 : 0)
                 }} onKeyUp={event => { if (key.current === event.key) release() }} onBlur={release}>
-                <span className={styles.up}><IoChevronUp /></span>
-                <span className={styles.left}><IoChevronBack /></span>
-                <span className={styles.right}><IoChevronForward /></span>
-                <span className={styles.down}><IoChevronDown /></span>
-                <span className={styles.knob} style={{ transform: `translate(${stick.x}px, ${stick.y}px)` }} />
+                <span className={styles.up} aria-hidden="true"><IoChevronUp /></span>
+                <span className={styles.left} aria-hidden="true"><IoChevronBack /></span>
+                <span className={styles.right} aria-hidden="true"><IoChevronForward /></span>
+                <span className={styles.down} aria-hidden="true"><IoChevronDown /></span>
+                <span className={styles.knob} ref={knob} aria-hidden="true" />
             </button>
             {ready
                 ? <button className={`${ui.button} ${ui.danger}`} onClick={() => close()}><IoStop aria-hidden="true" /> Arresta guida</button>
                 : <button className={`${ui.button} ${ui.primary}`} disabled={!canDrive || opening} onClick={() => void open()}><IoLockOpenOutline aria-hidden="true" /> {opening ? 'Connessione…' : 'Apri guida'}</button>}
-            <p className={fault ? ui.fault : ui.muted} role="status">{status}</p>
         </section>
         <p className={ui.muted}>Eco riduce la potenza di pulizia. La velocità delle ruote è gestita dal D3.</p>
     </main>

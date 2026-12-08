@@ -1,36 +1,68 @@
 @use '../../variables.scss' as *;
 
+.console {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.45rem;
+    background:
+        radial-gradient(ellipse at 50% 49%, #{$accent-ring}, transparent 67%),
+        var(--d3-panel);
+}
+
+.status {
+    min-height: 2rem;
+    color: $text-muted;
+    font-size: 1.36rem;
+    line-height: 1.4;
+    &[data-active='true'] { color: $text-primary; }
+}
+
 .pad {
     position: relative;
     place-self: center;
-    width: min(100%, 23rem);
+    width: min(100%, 23.8rem);
     aspect-ratio: 1;
     border-radius: 50%;
     border: 1px solid $border-strong;
-    background: radial-gradient(circle, $surface-neutral-2 0 34%, $border-strong 34.5% 35%, $bg 35.5%);
-    color: $accent;
+    background:
+        radial-gradient(circle, #{$surface-neutral-2} 0 24%, #{$accent-border} 24.5% 25%, transparent 25.5%),
+        radial-gradient(circle, transparent 56%, #{$border-strong} 56.5% 57%, transparent 57.5%),
+        radial-gradient(circle at 50% 45%, #{$surface-hover}, #{$bg});
+    box-shadow: inset 0 0 0 .55rem $bg, $shadow-sm;
+    color: var(--d3-ink);
     cursor: grab;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     &:active { cursor: grabbing; }
-    &:disabled { cursor: default; opacity: .55; }
+    &:disabled { cursor: default; opacity: .63; }
+    &:not(:disabled) { border-color: $accent-border; }
     &:focus-visible { outline: 2px solid $accent; outline-offset: 3px; }
 
     span { position: absolute; display: grid; place-items: center; pointer-events: none; font-size: 2.2rem; }
 }
 .up, .down { left: 50%; translate: -50% 0; }
-.up { top: 1rem; }
-.down { bottom: 1rem; }
+.up { top: 1.45rem; }
+.down { bottom: 1.45rem; }
 .left, .right { top: 50%; translate: 0 -50%; }
-.left { left: 1rem; }
-.right { right: 1rem; }
+.left { left: 1.45rem; }
+.right { right: 1.45rem; }
 .knob {
     width: 30%;
     aspect-ratio: 1;
     inset: 35% auto auto 35%;
     border-radius: 50%;
     border: 1px solid $accent-hover;
-    background: $accent;
-    box-shadow: $shadow-sm;
+    background: linear-gradient(145deg, var(--d3-action-bright), var(--d3-action));
+    box-shadow: inset 0 0 0 .45rem #fff1, $shadow-md;
+    transition: transform var(--d3-transition) var(--d3-ease);
+    &[data-held='true'] { transition: none; }
+    &::before {
+        content: '';
+        width: 26%;
+        aspect-ratio: 1;
+        border: 2px solid $on-accent;
+        transform: rotate(45deg);
+        border-radius: .2rem;
+        opacity: .6;
+    }
 }
