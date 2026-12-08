@@ -11,9 +11,11 @@
 
 Il PC deve restare acceso durante l'uso. Se Windows trova più interfacce attive, passa l'IPv4 della rete di casa a `scripts/Start-Vacuula.ps1` tramite `-ServerIP`. `-LocalOnly` limita l'ascolto a `127.0.0.1` e disabilita l'annuncio mDNS. [Launcher Windows](./scripts/Start-Vacuula.ps1)
 
+Per l'avvio automatico dopo l'accesso a Windows, usa un collegamento all'avviatore con `-ServerIP` e `-AtSignIn` nella cartella Esecuzione automatica del tuo utente. Il launcher attende la disponibilità dell'IPv4 locale e lascia in uso il servizio se la porta web è già in ascolto.
+
 ## Anteprima Android
 
-L'APK di **D3 di YNA** si installa su telefoni ARM64 con Android 9 o successivo. Con **Usa il server del PC** accedi nella stessa app a pulizia, mappa, guida, audio e Rave tramite il server Windows acceso sulla Wi-Fi di casa. Se richiesto, inserisci l'indirizzo IPv4 mostrato dal launcher. L'app verifica il server prima di aprire il pannello e memorizza l'indirizzo dopo il collegamento.
+L'APK di **D3 di YNA** si installa su telefoni ARM64 con Android 9 o successivo. Con **Usa il server del PC** accedi nella stessa app a pulizia, mappa, guida, audio e Rave tramite il server Windows sulla rete di casa. Se richiesto, inserisci l'indirizzo IPv4 mostrato dal launcher. L'app verifica il server e memorizza l'indirizzo dopo il collegamento. Alle aperture successive carica direttamente il pannello se il server è raggiungibile. Una build con `-PdesktopServer` prova il collegamento già al primo avvio. Il PC deve essere acceso durante l'uso.
 
 Per ospitare il server sul telefono premi **Avvia server**. L'app prova le porte TCP `335` e `443`, la cui disponibilità dipende dal modello, dal kernel e dagli aggiornamenti di sistema. Se entrambe sono indisponibili, avvia il server sulla porta `8335` e mostra l'indirizzo e la porta di destinazione per l'inoltro LAN. Alle accensioni successive riprova per prima la porta usata l'ultima volta. [Compatibilità con le porte riservate](https://github.com/termux/termux-packages/issues/30246)
 

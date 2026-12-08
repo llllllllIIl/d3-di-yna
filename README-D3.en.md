@@ -11,9 +11,11 @@
 
 The PC needs to stay on while you use the app. If Windows finds several active network interfaces, pass the home network's IPv4 address to `scripts/Start-Vacuula.ps1` with `-ServerIP`. `-LocalOnly` binds the services to `127.0.0.1` and disables mDNS advertising. [Windows launcher](./scripts/Start-Vacuula.ps1)
 
+To start the server automatically after signing in to Windows, add a shortcut to the launcher with `-ServerIP` and `-AtSignIn` to your user's Startup folder. The launcher waits for the local IPv4 address and leaves the running service in place when the web port is already listening.
+
 ## Android preview
 
-The **D3 di YNA** APK installs on ARM64 phones running Android 9 or later. Tap **Usa il server del PC** to access cleaning, maps, driving, audio and Rave in the same app while the Windows server is running on your home network. If prompted, enter the IPv4 address shown by the Windows launcher. The app checks the server before opening the dashboard and remembers the address after connecting.
+The **D3 di YNA** APK installs on ARM64 phones running Android 9 or later. Tap **Usa il server del PC** to access cleaning, maps, driving, audio and Rave in the same app through the Windows server on your home network. If prompted, enter the IPv4 address shown by the Windows launcher. The app checks the server and remembers the address after connecting. On later launches, it opens the dashboard directly when the server is reachable. A build with `-PdesktopServer` tries the connection on first launch. The PC must stay on during use.
 
 To host the server on the phone, tap **Avvia server**. The app tests TCP ports `335` and `443`, whose availability depends on the device, kernel and system updates. If both are unavailable, it starts the server on port `8335` and shows the destination address and port for the LAN relay. On subsequent starts it tries the last successful port first. [Privileged port compatibility](https://github.com/termux/termux-packages/issues/30246)
 

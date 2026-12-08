@@ -1,4 +1,4 @@
-param([switch]$LocalOnly, [string]$ServerIP)
+param([switch]$LocalOnly, [string]$ServerIP, [switch]$AtSignIn)
 $ErrorActionPreference = 'Stop'
 $projectPath = Split-Path -Parent $PSScriptRoot
 $serverPath = Join-Path $projectPath 'server'
@@ -25,8 +25,20 @@ if ($LocalOnly) {
     }
     $ServerIP = $homeAddresses[0]
 }
-if (-not (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -eq $ServerIP })) {
+$serverAddress = Get-NetIPAddress -IPAddress $ServerIP -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object IPAddress -eq $ServerIP
+if ($AtSignIn) {
+    $networkDeadline = (Get-Date).AddSeconds(30)
+    while (-not $serverAddress -and (Get-Date) -lt $networkDeadline) {
+        Start-Sleep -Seconds 1
+        $serverAddress = Get-NetIPAddress -IPAddress $ServerIP -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object IPAddress -eq $ServerIP
+    }
+}
+if (-not $serverAddress) {
     throw 'L''indirizzo ServerIP non appartiene a questo PC.'
+}
+if ($AtSignIn -and (Get-NetTCPConnection -LocalAddress $ServerIP -LocalPort 8050 -State Listen -ErrorAction SilentlyContinue)) {
+    Write-Output ('La porta web è già in ascolto su {0}.' -f $ServerIP)
+    return
 }
 $env:HOST_IP = $ServerIP
 $env:MDNS_ENABLED = if ($LocalOnly) { 'False' } else { 'True' }

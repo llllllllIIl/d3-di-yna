@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
     private Uri dashboard;
     private boolean desktopDashboard;
     private boolean connectingToDesktop;
+    private boolean firstServerStatus = true;
     private ValueCallback<Uri[]> pendingFiles;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -56,6 +57,9 @@ public final class MainActivity extends Activity {
             String phase = intent.getStringExtra("phase");
             String note = intent.getStringExtra("message");
             String host = intent.getStringExtra("host");
+            boolean canReconnect = firstServerStatus && ServerService.IDLE.equals(phase);
+            firstServerStatus = false;
+            if (canReconnect && reconnectToDesktop()) return;
             if (ServerService.RUNNING.equals(phase) && host != null) {
                 Uri url = Uri.parse("http://" + host + ":8050/");
                 int robotPort = intent.getIntExtra("robotPort", 0);
@@ -188,6 +192,8 @@ public final class MainActivity extends Activity {
     }
 
     private void startHosting() {
+        firstServerStatus = false;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("preferPhoneHosting", true).apply();
         showHome("Avvio del server…", false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -218,10 +224,26 @@ public final class MainActivity extends Activity {
         else startService(intent);
     }
 
-    private void openDesktop() {
-        String saved = getPreferences(MODE_PRIVATE).getString("desktopServer", getString(R.string.desktop_default_url));
+    private String desktopAddress() {
+        return getPreferences(MODE_PRIVATE).getString("desktopServer", getString(R.string.desktop_default_url));
+    }
+
+    private boolean reconnectToDesktop() {
+        String saved = desktopAddress();
+        if (saved.isEmpty() || getPreferences(MODE_PRIVATE).getBoolean("preferPhoneHosting", false)) return false;
         try {
-            connectToDesktop(DesktopServer.address(saved));
+            connectToDesktop(DesktopServer.address(saved), false);
+            return true;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
+    }
+
+    private void openDesktop() {
+        firstServerStatus = false;
+        String saved = desktopAddress();
+        try {
+            connectToDesktop(DesktopServer.address(saved), true);
         } catch (IllegalArgumentException error) {
             chooseDesktopAddress(saved);
         }
@@ -239,14 +261,14 @@ public final class MainActivity extends Activity {
             try {
                 URI server = DesktopServer.address(input.getText().toString());
                 dialog.dismiss();
-                connectToDesktop(server);
+                connectToDesktop(server, true);
             } catch (IllegalArgumentException error) {
                 input.setError("Inserisci l'indirizzo IPv4 locale mostrato sul PC.");
             }
         });
     }
 
-    private void connectToDesktop(URI server) {
+    private void connectToDesktop(URI server, boolean editAddressOnFailure) {
         showHome("Connessione al server del PC…", false);
         connectingToDesktop = true;
         new Thread(() -> {
@@ -254,14 +276,17 @@ public final class MainActivity extends Activity {
                 DesktopServer.verify(server);
                 runOnUiThread(() -> {
                     if (isDestroyed() || !connectingToDesktop) return;
-                    getPreferences(MODE_PRIVATE).edit().putString("desktopServer", server.toString()).apply();
+                    getPreferences(MODE_PRIVATE).edit()
+                            .putString("desktopServer", server.toString())
+                            .putBoolean("preferPhoneHosting", false)
+                            .apply();
                     showDashboard(Uri.parse(server.toString()), "Server sul PC\n" + server.getAuthority(), true);
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> {
                     if (isDestroyed() || !connectingToDesktop) return;
-                    showHome("Server del PC irraggiungibile. Controlla la Wi-Fi e l'indirizzo.", true);
-                    if (!isFinishing() && hasWindowFocus()) chooseDesktopAddress(server.toString());
+                    showHome("Server del PC irraggiungibile. Controlla che il PC sia acceso e che il telefono sia sulla rete di casa.", true);
+                    if (editAddressOnFailure && !isFinishing() && hasWindowFocus()) chooseDesktopAddress(server.toString());
                 });
             }
         }, "verify-desktop-server").start();
