@@ -2,77 +2,109 @@
 
 [Pagina del progetto](./README.md) · [English technical guide](./README-D3.en.md)
 
+## Scegli dove gira il server
+
+| Configurazione | Cosa gira dove | Cosa serve durante l’uso |
+| --- | --- | --- |
+| **Windows + browser** | Server e dati sul PC. Il browser del PC o del telefono apre il pannello. | PC acceso. Per Brani, Voce e Rave serve anche il ricevitore audio sul D3. |
+| **Windows + app Android** | **Usa il server del PC** apre lo stesso pannello in una WebView. | PC acceso e telefono sulla LAN. |
+| **Android come server** | L’APK ospita server, certificato, dati e pannello. Il D3 si collega al telefono oppure al Pico 2 W. | Telefono acceso e, quando usi l’inoltro, Pico alimentato. Pulizia, mappe, guida, cronologia e programmazione girano qui. |
+
+Il modello di riferimento di questa guida è il **Neato Botvac D3 Connected**. Le azioni che vedi dipendono dallo stato e dalle funzioni esposte dal firmware.
+
 ## Avvio su Windows
 
-1. Clona il repository o estrai lo ZIP in una cartella scrivibile. Apri **D3-di-YNA.cmd** e premi **Avvia server**. Se Windows mostra più indirizzi, scegli quello Ethernet o Wi-Fi della rete del robot.
-2. Al primo avvio serve Internet. Il launcher scarica uv e Node.js e verifica i loro archivi con SHA-256. Prepara Python 3.14 e pnpm, installa le dipendenze dai lockfile, crea il certificato locale e il database e compila il pannello. Gli strumenti sono locali al repository e il riavvio riusa la configurazione esistente.
-3. Quando compare **Server attivo**, il pannello si apre sul PC. Sul telefono sulla stessa rete apri l'indirizzo mostrato nella finestra, oppure inseriscilo nell'app Android con **Usa il server del PC**.
-4. Per la prima associazione, inserisci l'indirizzo del pannello Windows nell'installer Vacuula. L'audio sull'altoparlante originale richiede un ricevitore e una chiave già configurati sul D3. Per MP3 e sintesi vocale valgono i requisiti nelle relative sezioni. [Installer Vacuula](https://github.com/vacuula/installer/releases)
+1. Clona il repository o estrai lo ZIP in una cartella scrivibile. Apri **D3-di-YNA.cmd**, scegli l’IPv4 della rete di casa se ce n’è più di uno e premi **Avvia server**.
+2. Al primo avvio, con Internet disponibile, lo script verifica gli archivi di uv e Node.js con SHA-256, prepara Python 3.14 e pnpm e installa dai lockfile. Crea il certificato e il database locali se servono, esegue le migrazioni e compila il pannello con Vite.
+3. Quando compare **Server attivo**, il pannello si apre sul PC. Copia l’indirizzo della finestra sul telefono. Alla prima associazione, inserisci lo stesso indirizzo nell’installer Vacuula. [Installer Vacuula](https://github.com/vacuula/installer/releases)
 
-Spunta **Avvia all'accesso a Windows** per avviare il server in background all'accesso del tuo utente, anche se il primo setup è ancora da fare. Il collegamento sta nella cartella Esecuzione automatica del tuo utente e salva l'IPv4 scelto. Togli la spunta per rimuoverlo. Il PC deve essere acceso e l'utente deve aver effettuato l'accesso. Una prenotazione DHCP mantiene stabile l'indirizzo. Se lo cambi, aggiorna il collegamento togliendo la spunta e rimettendola con il nuovo IPv4. [Launcher Windows](./scripts/Launcher-Windows.ps1)
+**Avvia all’accesso a Windows** salva un collegamento per il tuo utente e avvia il server in background al login. Il collegamento conserva l’IPv4 scelto. Se l’indirizzo cambia, seleziona quello nuovo e togli e rimetti la spunta. Una prenotazione DHCP mantiene stabile l’indirizzo a cui si collega il D3. **Apri i log** porta alla cartella `.tools/windows`. [Launcher Windows](./scripts/Launcher-Windows.ps1)
 
-**Apri i log** mostra `.tools/windows`, con i log di avvio manuale e automatico. Se il pannello si apre sul PC e il telefono non lo raggiunge, verifica l'accesso TCP alla `8050` dal telefono e alla `335` dal D3 sul profilo Rete privata del firewall di Windows. `Avvia-Vacuula.cmd -ServerIP <IPv4>` offre l'avvio da terminale. `Avvia-Vacuula.cmd -LocalOnly` usa solo `127.0.0.1`. Usa `Prepara-Vacuula.cmd` per ricompilare il pannello dopo un aggiornamento del codice. [Script di avvio](./scripts/Start-Vacuula.ps1)
+Da terminale, `Avvia-Vacuula.cmd -ServerIP <IPv4>` sceglie l’indirizzo di ascolto. `Avvia-Vacuula.cmd -LocalOnly` usa il loopback `127.0.0.1` e disabilita l’annuncio mDNS. Dopo un aggiornamento del sorgente, `Prepara-Vacuula.cmd` ricompila la dashboard. [Avvio](./scripts/Start-Vacuula.ps1) · [Preparazione](./scripts/Prepare-Windows.ps1)
 
 ## Anteprima Android
 
-L'APK di **D3 di YNA** si installa su telefoni ARM64 con Android 9 o successivo. Con **Usa il server del PC** accedi nella stessa app a pulizia, mappa, guida, audio e Rave tramite il server Windows sulla rete di casa. Se richiesto, inserisci l'indirizzo IPv4 mostrato dal launcher. L'app verifica il server e memorizza l'indirizzo dopo il collegamento. Alle aperture successive carica direttamente il pannello se il server è raggiungibile. Una build con `-PdesktopServer` prova il collegamento già al primo avvio. Il PC deve essere acceso durante l'uso.
+L’APK usa il pacchetto `app.yna.d3` ed è compilato per **ARM64 da Android 9**. La versione 0.1.4 include il pannello con temi e scorciatoie. L’aggiornamento di una build esistente richiede un APK con la stessa firma. [Configurazione Android](./android/build.gradle)
 
-Per ospitare il server sul telefono premi **Avvia server**. L'app prova le porte TCP `335` e `443`, la cui disponibilità dipende dal modello, dal kernel e dagli aggiornamenti di sistema. Se entrambe sono indisponibili, avvia il server sulla porta `8335` e mostra l'indirizzo e la porta di destinazione per l'inoltro LAN. Alle accensioni successive riprova per prima la porta usata l'ultima volta. [Compatibilità con le porte riservate](https://github.com/termux/termux-packages/issues/30246)
+### Usa il server del PC
 
-Al primo avvio l'app crea il database e il certificato nel proprio spazio privato. Per spostare un D3 già associato al PC, esegui una volta l'associazione con l'installer. In modalità diretta usa l'indirizzo e la porta web del telefono. Se l'app indica `8335`, il ponte **Raspberry Pi Pico 2 W** fornisce al robot la porta `335` sulla LAN e inoltra anche la porta web durante l'associazione. In seguito il telefono e il Pico devono restare accesi durante l'uso. [Guida al ponte Pico](./bridge/pico2w/README.md#italiano)
+L’app accetta un IPv4 privato via HTTP. Se scrivi solo l’indirizzo, aggiunge la porta `8050`. Verifica `/api/server`, salva l’indirizzo dopo un collegamento riuscito e lo riapre alle visite successive. **Chiudi** torna alla schermata iniziale dell’APK. La WebView limita la navigazione al server scelto. [Verifica dell’indirizzo](./android/src/main/java/app/yna/d3/DesktopServer.java) · [Schermata Android](./android/src/main/java/app/yna/d3/MainActivity.java)
 
-Il pannello Android copre pulizia, mappe, guida, cronologia e programmazione. Audio sull'altoparlante, voce e Rave sono disponibili con la configurazione Windows del progetto.
+### Avvia server sul telefono
 
-**Ferma server** chiude il servizio e la sessione del joystick. Se cambia l'indirizzo Wi-Fi, il servizio si arresta e la nuova associazione del robot può richiedere l'indirizzo aggiornato. Usa Android solo su una rete fidata. Il server ascolta sull'IPv4 privata della Wi-Fi.
+- **Avvia server** sceglie un IPv4 privato della Wi-Fi, estrae il pannello dall’APK e avvia Python con Chaquopy in un processo di servizio separato. Al primo avvio prepara il database e il certificato nello spazio dell’app. L’interfaccia risponde sulla `8050`. [Servizio](./android/src/main/java/app/yna/d3/ServerService.java) · [Server incorporato](./android/src/main/python/yna_host.py)
+- Per il D3 prova le porte `335` e `443` e, se indisponibili, la `8335`. Riprova per prima l’ultima porta usata. In modalità `8335` pubblicizza `335` all’installer e mostra la destinazione dell’inoltro LAN. Il Pico resta acceso durante l’uso. Se passi dal PC al telefono, rifai l’associazione con l’indirizzo del telefono o del ponte. [Porte Android](./android/src/main/python/yna_host.py) · [Pico 2 W](./bridge/pico2w/README.md#italiano)
+- Il servizio in primo piano mantiene attiva la CPU e offre **Ferma server** anche dalla notifica, quando visibile. Controlla la Wi-Fi ogni due secondi e si ferma se cambia l’indirizzo. L’arresto chiude la sessione del joystick e poi il servizio. [Ciclo di vita](./android/src/main/java/app/yna/d3/ServerService.java)
 
-Per compilare l'APK, usa JDK 17, Gradle 8.13, Android SDK 36 e Python 3.13. Compila prima la web app con `pnpm exec vite build` in `app`, poi esegui dalla radice `gradle -p android -PandroidPython=<percorso-python3.13> assembleDebug`. L'opzione `-PdesktopServer=http://192.168.1.20:8050/` precompila l'indirizzo locale per una build dedicata. Il file viene scritto in `android/build/outputs/apk/debug`. [Progetto Android](./android)
+Per compilare usa JDK 17, Gradle 8.13, Android SDK 36 e Python 3.13. Compila prima con `pnpm exec vite build` in `app`, poi esegui `gradle -p android -PandroidPython=<percorso-python3.13> assembleDebug` dalla radice. Il file finisce in `android/build/outputs/apk/debug`. Per una build dedicata puoi impostare `-PdesktopServer=http://192.168.1.20:8050/` con l’IPv4 della rete in cui verrà usata. [Progetto Android](./android)
 
 ## Architettura e porte
 
-Il browser esegue un frontend React e TypeScript compilato con Vite. Il server Python serve i file da `server/web`, gestisce le API e inoltra al firmware i comandi Neato firmati per il robot associato. Il launcher Windows abilita il servizio Gen3. [Frontend](./app/src/pages/d3/d3.tsx) · [Gestione dei comandi](./server/src/vacuula_server/robot_commands.py)
+React e TypeScript gestiscono il pannello. Il server Python serve il bundle da `server/web`, mantiene i dati in SQLite e invia i comandi al firmware sulla connessione del robot associato. Il browser comunica con il server anche durante la guida. Le funzioni audio Windows usano un collegamento separato all’altoparlante. [Frontend](./app/src/pages/d3/d3.tsx) · [Trasporto Gen3](./server/src/vacuula_server/robot_commands.py)
 
-| Direzione | Porta TCP | Funzione |
+| Traffico sulla LAN | Porta TCP | A cosa serve |
 | --- | --- | --- |
-| Telefono → PC | `8050` | HTTP per interfaccia e API |
-| D3 → PC | `335` | TLS per la connessione Gen3 |
-| PC → D3 | `8081` | WebSocket Wi-Fi autenticato per la guida |
-| PC → D3 | `2222` | SSH per il ricevitore audio configurato |
+| Browser o app → host del server | `8050` | HTTP per interfaccia e API. |
+| D3 → host | `335` su Windows e Pico, `335` o `443` su Android diretto | TLS per comandi, stato e caricamenti Gen3. |
+| Pico → Android | `8335` | Inoltro TCP del TLS Gen3. Il ponte può inoltrare anche la `8050` durante l’associazione. |
+| Host → D3 | `8081` | WebSocket Wi-Fi autenticato per la guida. |
+| Windows → D3 | `2222` nella configurazione audio del progetto | SSH per il ricevitore dell’altoparlante, quando configurato. |
 
 ## Casa e pulizia
 
-La pagina chiede periodicamente `getRobotState` e mostra connessione, batteria, ricarica, stato ed errori del firmware. `availableCommands` stabilisce quali pulsanti siano utilizzabili. **Avvia pulizia** richiede la pulizia della casa con navigazione normale. **Pausa**, **Riprendi**, **Ferma** e **Torna alla base** inviano i corrispondenti comandi Gen3. Gli avvisi aiutano a riconoscere un contenitore assente o una spazzola bloccata. [Controlli Casa](./app/src/pages/d3/d3.tsx)
+| Controllo | Cosa fa il firmware |
+| --- | --- |
+| **Stato e batteria** | `getRobotState` fornisce azione, errori, percentuale, presenza sulla base e ricarica. `availableCommands` decide quali comandi Casa abilita. |
+| **Avvia pulizia** | `startCleaning` avvia la pulizia della casa con navigazione normale e il profilo scelto. |
+| **Metti in pausa / Riprendi pulizia** | `pauseCleaning` sospende il lavoro. `resumeCleaning` riprende la pulizia in pausa. |
+| **Ferma** | `stopCleaning` chiude il lavoro corrente. |
+| **Torna alla base** | `sendToBase` chiede il rientro. Il D3 gestisce percorso e aggancio alla base. |
+| **Eco / Turbo** | Eco passa il profilo `1`. Turbo seleziona il profilo standard `2`, chiamato Normal nei comandi Gen3. Il pannello salva la scelta per pulizia, guida e Rave. La velocità delle ruote resta gestita dal firmware. |
 
-**Eco** e **Turbo** selezionano la modalità di aspirazione usata dalla prossima pulizia, dalla guida o dal Rave. La selezione è salvata nel browser. Il firmware gestisce la velocità delle ruote. [Profili](./app/src/utils/modes.ts)
+Casa segnala gli stati di scansione, salvataggio, guida e rientro. Per **Contenitore mancante** verifica che il cestello sia inserito. Per **Sovraccarico spazzola**, spegni il D3 e controlla rullo ed estremità. [Controlli Casa](./app/src/pages/d3/d3.tsx) · [Profili](./app/src/utils/modes.ts)
+
+### Pulizia avanzata
+
+- **Tutta la casa** usa il percorso del robot per le superfici raggiungibili. **Spot** pulisce un rettangolo con larghezza e altezza regolabili fra 100 e 400 cm. Il firmware riceve sempre le dimensioni in centimetri, anche con la visualizzazione in piedi.
+- **Mappa** si seleziona sulla base. Con una pianta attiva puoi scegliere una singola zona disponibile. La zona viene inviata con il suo identificativo e quello della pianta. Se mancano piante abilitate, l’avvio passa alla pulizia di casa.
+- **Navigazione** scorre fra **Normal**, **Extra Care** e **Deep**. La scelta riguarda il percorso e si imposta a parte rispetto al profilo di aspirazione.
+- **Localizza** invia `findMe` e usa il suono di sistema del robot. Gli avvisi mostrati nella vista avanzata si possono chiudere con il comando di conferma dell’avviso. [Pulizia avanzata](./app/src/pages/home/home.tsx) · [Comandi Gen3](./app/src/http/gen3.ts)
 
 ## Mappa e scansione
 
-**Scansiona stanza** invia `startPersistentMapExploration` quando il D3 è connesso, inattivo, sulla base e senza errori. Il laser del robot produce la pianta. Il salvataggio dipende dal completamento dell'esplorazione, dal ritorno alla base e dal caricamento del file sul PC. La durata dipende dalla stanza e dal percorso. [Comandi e stato scansione](./app/src/pages/d3/d3.tsx)
+1. **Scansiona stanza** è disponibile con il D3 connesso, fermo sulla base e senza errori. Invia `startPersistentMapExploration`. Il D3 esplora col laser e decide percorso e durata.
+2. Aspetta il rientro e il caricamento. La pianta compare dopo che il file è arrivato al server. **Ferma scansione** usa `stopCleaning` quando il robot lo permette. **Aggiorna** rilegge ciò che il server ha a disposizione.
+3. **Mappa** mostra prima la pianta abilitata oppure la prima in elenco. Se l’elenco è vuoto, cerca una pianta valida nella cronologia. Il browser decodifica i dati RLE e li disegna su canvas. [Mappa salvata](./app/src/pages/map/savedGen3Map.tsx) · [Guida Neato D3/D6](https://help.neatorobotics.com/docs/Quick%20Start%20Guide%20D3%20D6_EnZh.pdf#page=6)
 
-**Mappa** preferisce la pianta attiva. Se l'elenco delle piante è vuoto, cerca la più recente contrassegnata come valida nella cronologia. Il browser decodifica i dati compressi RLE e disegna la pianta su canvas. **Aggiorna** ricarica i dati e **Gestisci** apre gli strumenti per le piante salvate, le zone di pulizia e le linee di esclusione disponibili per il robot. [Anteprima mappa](./app/src/pages/map/savedGen3Map.tsx) · [Gestione mappe](./app/src/pages/map/map.tsx)
+In **Gestisci** puoi aprire una pianta, rinominarla, abilitarla o toglierla dall’elenco. Il D3 gestisce una pianta attiva per volta. Traccia una linea aperta per il **No-Go** o chiudi il contorno per una zona di pulizia. Puoi cambiare nome e colore della geometria, modificare i punti, attivare o disattivare una linea e avviare la pulizia della zona quando è disponibile. Il server manda gli aggiornamenti con `setMapBoundaries`. Per usare le linee No-Go del D3 avvia la pulizia con la pianta dalla base. [Editor mappe](./app/src/pages/map/map.tsx) · [Gestione Gen3](./server/src/vacuula_server/handlers/app.py) · [Guida Neato D3/D6](https://help.neatorobotics.com/docs/Quick%20Start%20Guide%20D3%20D6_EnZh.pdf#page=6)
 
 ## Guida manuale
 
-**Apri guida** richiede un D3 connesso, inattivo, senza errori, fuori base e fuori carica. Il PC chiede al robot i dati della guida e apre il WebSocket con la chiave di associazione. Una sola sessione per robot può comandare il joystick. Il touch seleziona avanti, indietro, rotazioni e curve. I tasti freccia coprono avanti, indietro e rotazioni. [Joystick](./app/src/pages/control/control.tsx) · [Sessione di guida](./server/src/vacuula_server/gen3/manual_drive.py)
+**Apri guida** richiede un D3 connesso, fermo, fuori dalla base e dalla ricarica, senza errori. L’host ottiene l’endpoint Wi-Fi dal D3, verifica che sia locale e apre un WebSocket autenticato con la chiave di associazione. Una sessione alla volta per robot. Eco e Turbo chiedono il cambio di modalità al firmware, che può lasciarlo da confermare. [Apertura della sessione](./server/src/vacuula_server/gen3/manual_drive.py)
 
-Durante la pressione, il browser rinnova il comando ogni 200 ms. Il server verifica il token di sessione e l'ordine dei comandi. Al rilascio, il browser invia lo stop. Perdita di focus, pagina nascosta o cambio di schermata chiudono la sessione. Se il rinnovo manca per 800 ms, il watchdog del server tenta lo stop e chiude il socket. Una sessione ferma scade dopo 20 secondi senza attività. Usa la guida in uno spazio libero e, se il D3 rimane in movimento dopo la perdita di connessione, arrestalo dal pulsante fisico. [Watchdog e chiusura](./server/src/vacuula_server/gen3/manual_drive.py)
+Trascina per andare avanti, indietro, curvare o ruotare sul posto. Le frecce della tastiera danno avanti, indietro e rotazioni. Il browser rinnova il movimento ogni **200 ms**. Rilascia per fermarti. **Arresta guida**, il cambio di pagina, la perdita di focus e la pagina nascosta chiudono la sessione. [Joystick e rilascio](./app/src/pages/control/control.tsx)
+
+I comandi portano un token di sessione e un contatore in ordine crescente. Dopo **800 ms** senza rinnovo, il watchdog tenta lo stop e chiude il socket. Una sessione immobile scade dopo **20 secondi**. Usa uno spazio libero e, se il robot continua a muoversi dopo la perdita di connessione, fermalo dal pulsante fisico. [Watchdog](./server/src/vacuula_server/gen3/manual_drive.py)
 
 ## Brani e altoparlante originale
 
-**Brani** accetta WAV PCM a 16 bit, mono o stereo, da 8 a 48 kHz. Gli MP3 vengono decodificati da FFmpeg sul PC. Ogni caricamento è limitato a 6 MiB e 30 secondi, con un massimo di 50 clip per robot. I file oltre la durata consentita vengono rifiutati. [Libreria audio](./server/src/vacuula_server/audio_library.py)
-
-Per la riproduzione, il PC converte il WAV in PCM mono a 44,1 kHz e lo trasferisce al ricevitore via SSH. Il robot lo riproduce dal suo altoparlante. La riproduzione è serializzata per robot e il server controlla il conteggio dei byte ricevuti e l'esito del lettore. Il volume da 0 a 100 si salva nel browser. Durante la riproduzione, **Ferma audio** è disponibile da ogni scheda. Sul PC servono il client OpenSSH, la configurazione verificata del ricevitore, la chiave dedicata e la chiave host del D3. [Riproduzione](./server/src/vacuula_server/gen3/speaker.py) · [Ricevitore](./scripts/d3_audio_receive.sh)
+1. In **Audio → Brani**, scegli una clip o apri **Carica audio**. La libreria accetta WAV PCM a 16 bit, mono o stereo, da 8 a 48 kHz. Per MP3, il PC usa FFmpeg dal `PATH`. I limiti sono **6 MiB e 30 secondi per caricamento**, fino a **50 clip per robot**. [Libreria audio](./server/src/vacuula_server/audio_library.py)
+2. Regola il volume da **0 a 100%** e premi **Riproduci audio**. Il volume resta nel browser. Il server converte la clip in PCM mono a 44,1 kHz e la trasferisce via SSH al ricevitore sul D3, che usa l’altoparlante integrato. Una riproduzione alla volta per robot. Connessione, invio incompleto ed errore del lettore hanno messaggi distinti. [Riproduzione](./server/src/vacuula_server/gen3/speaker.py)
+3. **Ferma audio** resta disponibile anche se cambi scheda. Sul PC servono il client OpenSSH, la configurazione del ricevitore, la sua chiave dedicata e la chiave host del D3. Il ricevitore espone solo stato, riproduzione e stop. [Ricevitore](./scripts/d3_audio_receive.sh) · [Protezione della chiave](./scripts/Protect-D3AudioKey.ps1)
 
 ## Voce
 
-**Voce** accetta fino a 140 caratteri. Windows `System.Speech` usa la prima voce desktop italiana abilitata per generare il WAV sul PC e inviarlo allo stesso altoparlante. La disponibilità è visibile nell'app. I testi vengono elaborati in locale. [Sintesi vocale](./server/src/vacuula_server/gen3/speech.py)
+In **Audio → Voce**, scrivi fra 1 e **140 caratteri** e premi **Pronuncia**. `System.Speech` usa la prima voce desktop italiana abilitata e genera un WAV in memoria sul PC. Da lì il WAV segue lo stesso percorso di una clip. L’app indica se la voce italiana è disponibile. Testo e audio vengono elaborati in locale. [Sintesi vocale](./server/src/vacuula_server/gen3/speech.py)
 
 ## Rave
 
-**Solo brano** riproduce tutta la traccia predisposta. Con **Avvia rave**, il server chiede al D3 fermo e fuori base di ruotare durante l'introduzione vocale. Poi chiude la guida, aspetta che il robot sia inattivo e richiede la pulizia all'inizio della prima porzione della traccia. Durante un Rave con movimento, il server blocca i comandi che cambierebbero il programma. La centralina del D3 gestisce il movimento effettivo, la velocità e le spie. [Sequenza Rave](./server/src/vacuula_server/gen3/rave.py) · [Coordinamento dei comandi](./server/src/vacuula_server/handlers/app.py)
+**Solo brano** legge l’indice delle parti e le riproduce una dopo l’altra dall’altoparlante. **Avvia rave** richiede anche la voce italiana e un D3 fermo, fuori base, pronto alla guida.
 
-La barra mostra la parte in corso e offre **Ferma rave** o **Ferma brano**. Tornare a Casa lascia visibile il comando. Allo stop, a fine brano o in caso di errore, il server chiude la riproduzione residua e, se aveva chiesto la pulizia, invia anche `stopCleaning`. L'app segnala quando l'arresto della pulizia resta da confermare. [Arresto e pulizia delle risorse](./server/src/vacuula_server/gen3/rave.py)
+1. Pronuncia «porca troia mo analizzo e poi si balla forza 67 RAK RAK». Durante la voce, il server rinnova il comando di rotazione a sinistra. La durata dell’intro stabilisce la finestra del movimento, il firmware gestisce velocità delle ruote e spie.
+2. Chiude la guida e verifica il ritorno allo stato inattivo. Quando inizia la prima parte musicale, chiede al D3 di pulire con il profilo scelto.
+3. La barra indica il numero della parte e mostra **Ferma rave** o **Ferma brano** da ogni scheda. A fine traccia, allo stop o in caso di errore, il server chiude l’audio e chiede anche lo stop della pulizia se l’aveva avviata. L’app mostra l’esito e segnala uno stop della pulizia che il robot deve ancora confermare. [Sequenza Rave](./server/src/vacuula_server/gen3/rave.py) · [Comandi durante il Rave](./server/src/vacuula_server/handlers/app.py)
 
-Per preparare una traccia intera, installa FFmpeg nel `PATH` ed esegui il comando dalla cartella del repository. Lo script divide il file in WAV di massimo 25 secondi e genera l'indice in `server/data/rave`. Un brano da 4:30 genera 11 parti. [Preparazione della traccia](./scripts/prepare_rave.py)
+Per preparare la traccia, metti FFmpeg nel `PATH` ed esegui dalla radice. Lo script crea WAV da al massimo 25 secondi con un indice in `server/data/rave`. Una traccia da 4:30 dà 11 parti. Usa un tuo file audio. [Preparazione traccia](./scripts/prepare_rave.py)
 
 ```powershell
 & 'server/.venv/Scripts/python.exe' 'scripts/prepare_rave.py' 'C:/Musica/brano.mp3'
@@ -80,49 +112,65 @@ Per preparare una traccia intera, installa FFmpeg nel `PATH` ed esegui il comand
 
 ## Altro
 
-| Voce | Funzionamento |
-| --- | --- |
-| **Personalizza** | Nome nell'app, tre temi, sei colori, densità, animazioni e scorciatoia in Casa. |
-| **Cronologia** | Mostra data, durata, area e stato delle pulizie archiviate sul PC. Le mappe recuperabili possono essere ripristinate. |
-| **Programmazione** | Legge e aggiorna gli eventi settimanali del robot con giorno, ora, profilo e zona se disponibile. La pagina mostra il fuso orario del server. |
-| **Impostazioni** | Informazioni sul robot, nome registrato sul server, suoni di sistema e promemoria per contenitore, filtro e spazzola. |
-| **Pulizia avanzata** | Seleziona casa, area rettangolare o mappa e zona quando disponibili. Espone i profili di navigazione del firmware e il suono di localizzazione. |
-| **Videocamera** | Mostra un flusso MJPEG di una videocamera separata. Il browser accetta URL HTTP o HTTPS con IPv4 privata e senza credenziali nell'URL, poi apre il flusso direttamente. |
+In fondo a **Altro** puoi passare a un altro robot connesso e già registrato sul server. L’app usa lo stato e le funzioni del robot selezionato. [Selettore robot](./app/src/pages/d3/d3.tsx)
 
-La vista mappa legge il laser del D3. La vista video richiede una videocamera raggiungibile dal telefono. [Sezioni dell'app](./app/src/pages/d3/d3.tsx) · [Vista video](./app/src/pages/d3/camera.tsx)
+### Cronologia
 
-Apri **Personalizza** dall'icona della tavolozza o da **Altro**. Il menu è in basso sul cellulare e laterale su schermi larghi. La vista **Compatta** riduce spaziature e altezza della scheda del D3 mantenendo le dimensioni dei comandi touch. **Come il dispositivo** segue la preferenza di movimento del sistema. Con **Ridotte** puoi fermare le animazioni dell'interfaccia anche quando il sistema le consente. Nome, aspetto e scorciatoia restano nel browser o nella WebView Android che li ha salvati. [Impostazioni dell'interfaccia](./app/src/pages/d3/customize.tsx) · [Preferenze locali](./app/src/pages/d3/preferences.ts)
+Apri una pulizia per leggere data, durata, area e stato. Se il D3 ha caricato una mappa, il pannello mostra anche la traccia della pulizia. Una pianta recuperabile si può rimettere nell’elenco da qui. Il recupero richiede che il robot abbia ancora i confini della pianta. Togliere una pianta da **Gestisci** la disattiva e la nasconde dall’elenco, lasciando la pulizia in cronologia. [Cronologia e ripristino](./app/src/pages/runs/runs.tsx) · [Archivio Gen3](./server/src/vacuula_server/handlers/app.py)
+
+### Programmazione
+
+Usa l’interruttore generale per abilitare o sospendere il calendario del D3. **Nuovo evento** salva giorno, ora e profilo Eco o Normal. Una zona si può selezionare quando compare fra quelle delle piante attive. Il cestino rimuove un evento. Il pannello rilegge `getSchedule` dopo gli aggiornamenti. L’ora si inserisce nel fuso mostrato accanto al campo, quello del server. [Calendario settimanale](./app/src/pages/schedule/schedule.tsx) · [Comandi del calendario](./app/src/http/gen3.ts)
+
+### Impostazioni
+
+- **Identità del robot.** Qui cambi il nome registrato sul server. Modello, seriale, data di fabbricazione ricavabile dal seriale e cicli di carica aiutano nella diagnostica. [Dati e nome del robot](./app/src/pages/settings/settings.tsx)
+- **Preferenze del firmware.** I suoni di sistema hanno un interruttore. Puoi regolare il promemoria del contenitore fra 30 e 150 minuti, del filtro fra 1 e 3 mesi e della spazzola fra 4 e 8 mesi. L’app legge `getPreferences` e manda le modifiche con `setPreferences`. [Opzioni Gen3](./app/src/pages/settings/settings.tsx)
+- **Vista Vacuula.** Le schermate ereditate hanno il proprio selettore lingua, tema, unità metriche o imperiali, forma delle celle di mappa e mascotte. La pagina mostra anche la versione del server e i pulsanti per scaricare il certificato e i log. [Impostazioni dell’interfaccia](./app/src/pages/settings/settings.tsx)
+
+### Personalizza
+
+Tocca la tavolozza. **Scuro, Morbido e Chiaro** cambiano le superfici. **Oro, Menta, Giada, Ghiaccio, Iris e Rame** cambiano l’accento. **Compatta** accorcia le spaziature e la scheda del D3. **Animazioni ridotte** riduce il movimento grafico e **Come il dispositivo** segue la preferenza del sistema. [Pannello Personalizza](./app/src/pages/d3/customize.tsx)
+
+La scorciatoia di Casa può aprire **Rave**, **Mappa** o **Brani**, oppure si può togliere. Il **Nome nell’app** compare nella testata, fino a 28 caratteri. Sul telefono la navigazione è in basso, su schermi larghi è di lato. Il manifest permette al browser di usare l’icona quando aggiungi il pannello alla schermata Home. Nome del pannello, aspetto, volume e scorciatoia sono preferenze del singolo browser o della sua WebView. [Preferenze locali](./app/src/pages/d3/preferences.ts) · [Manifest](./app/public/manifest-d3.webmanifest)
+
+### Videocamera
+
+**Apri video** mostra un flusso MJPEG di una videocamera separata che il telefono può raggiungere. Il campo accetta HTTP o HTTPS, un IPv4 privato e URL privi di credenziali incorporate. Il browser chiede il flusso direttamente alla videocamera. **Chiudi video** rimuove il flusso dalla pagina. La pianta del D3 viene dal laser. [Vista video](./app/src/pages/d3/camera.tsx)
 
 ## API principali
 
-Le operazioni sul robot hanno prefisso `/api/robot/{serial}`. I percorsi sotto sono relativi a quel prefisso. [Route HTTP](./server/src/vacuula_server/handlers/route_matcher.py)
+Le operazioni sul D3 hanno prefisso `/api/robot/{serial}`. La tabella usa percorsi relativi a quel prefisso. [Route HTTP](./server/src/vacuula_server/handlers/route_matcher.py)
 
 | Operazione | Metodo e percorso |
 | --- | --- |
-| Stato e comandi di pulizia Gen3 | `POST /command` |
-| Mappe e cronologia | `GET /maps`, `GET /maps/{id}`, `GET /runs` |
-| Apertura, direzione e chiusura joystick | `POST /drive/session`, `POST /drive/command`, `POST /drive/stop` |
-| Stato e caricamento audio | `GET /audio`, `POST /audio` |
-| Riproduci, pronuncia e ferma | `POST /audio/{id}/play`, `POST /audio/speak`, `POST /audio/stop` |
-| Avvio e stop Rave | `POST /rave/start`, `POST /rave/stop` |
+| Stato, pulizia, find-me, confini, calendario e preferenze firmware | `POST /command`, con il comando Gen3 nel JSON |
+| Eventi del robot | `GET /connect` |
+| Piante e pulizie | `GET /maps`, `GET /maps/{id}`, `GET /runs`, `GET /run/{id}` |
+| Gestione pianta Gen3 | `POST /maps/{id}` aggiorna nome e stato. `DELETE /maps/{id}` rimuove dall’elenco. `PUT /maps/{id}` la ripristina. |
+| Sessione guida, direzione e arresto | `POST /drive/session`, `POST /drive/command`, `POST /drive/stop` |
+| Libreria e singola clip | `GET /audio`, `POST /audio`, `GET /audio/{id}`, `DELETE /audio/{id}` |
+| Riproduzione, voce e stop | `POST /audio/{id}/play`, `POST /audio/speak`, `POST /audio/stop` |
+| Rave | `POST /rave/start`, `POST /rave/stop` |
+
+Per diagnosi e configurazione, il server espone `/api/server`, `/api/robots`, `/api/events`, `/api/cert`, `/api/log` e `/api/log/full`. La rinomina del robot usa `POST /api/robot/{serial}`. [Route del server](./server/src/vacuula_server/handlers/route_matcher.py)
 
 ## Sicurezza e privacy
 
-- **Accesso dalla LAN.** Nella configurazione standard il pannello HTTP e le sue API sono accessibili senza login ai client che raggiungono il PC. Usa un'interfaccia di rete fidata e regole firewall limitate a dispositivi o sottoreti autorizzati. Evita il port forwarding verso Internet, anche per la porta Gen3 e il ricevitore audio.
-- **Richieste del browser.** Il router applica intestazioni CORS permissive. Per comandi Gen3, guida, audio e Rave, i singoli handler controllano che l'host di `Origin`, quando presente, coincida con `Host`. Il limite di 1 KiB e la validazione dei tipi sono applicati ai corpi JSON degli handler di controllo. La rete e il firewall stabiliscono chi può raggiungerli. [Router HTTP](./server/src/vacuula_server/handlers/router.py) · [Handler di controllo](./server/src/vacuula_server/handlers/control.py)
-- **Collegamento al robot.** La porta Gen3 usa TLS con compatibilità per firmware datati. Il WebSocket della guida verifica un endpoint IPv4 locale su una porta prevista e usa una firma HMAC con la chiave di associazione. Questi collegamenti vanno mantenuti sulla LAN fidata. [TLS Gen3](./server/src/vacuula_server/tls.py) · [Guida Wi-Fi](./server/src/vacuula_server/gen3/manual_drive.py)
-- **Chiave audio.** Il client verifica rigorosamente la chiave host del D3 e usa un'identità SSH dedicata senza inoltro. Il ricevitore accetta soltanto i comandi previsti di stato, riproduzione e arresto. Le opzioni di compatibilità con SSH datato sono applicate a questa connessione audio. Conserva la chiave privata con accesso limitato al tuo utente Windows. [Trasporto audio](./server/src/vacuula_server/gen3/speaker.py) · [Protezione della chiave](./scripts/Protect-D3AudioKey.ps1)
-- **File e risorse.** Gli upload audio hanno limiti di dimensione e durata. File e cartelle audio usano identificativi generati dal server. Gli archivi di mappa vengono estratti con il filtro dati di Python in un percorso dedicato. [Libreria audio](./server/src/vacuula_server/audio_library.py) · [Upload mappe](./server/src/vacuula_server/gen3/handlers/s3_upload.py)
-- **Dati sul PC.** Conserva `server/data` in locale e proteggi anche le copie di backup. Contiene `vacuula.db`, certificati e chiavi in `ssl`, dati di mappa e diagnostica in `uploads`, audio in `audio` e `rave`, configurazione del ricevitore in `robot_audio` e log del server. Git ignora questa cartella. Evita di condividere planimetrie, file di log e chiavi quando chiedi assistenza. [Percorsi dati](./server/src/vacuula_server/constants.py) · [File ignorati](./.gitignore)
+- **LAN.** Chi raggiunge la porta HTTP può usare pannello e API senza un login. Limita l’accesso dal firewall ai dispositivi o alle reti fidate. Lascia chiuse le porte WAN del router per la dashboard, Gen3, l’inoltro Pico e SSH. [Server di rete](./scripts/Start-Vacuula.ps1)
+- **Browser.** Il router applica intestazioni CORS permissive. Comandi Gen3 e handler di guida, audio e Rave controllano che l’host di `Origin`, quando presente, coincida con `Host`. I corpi JSON dei controlli dedicati hanno un limite di 1 KiB e controlli di tipo. [Router HTTP](./server/src/vacuula_server/handlers/router.py) · [Controlli](./server/src/vacuula_server/handlers/control.py)
+- **Robot.** Gen3 usa TLS con compatibilità per firmware datati. Il WebSocket della guida verifica un endpoint IPv4 locale sulla porta prevista e autentica la sessione con HMAC. In modalità Pico, il ponte inoltra i byte del TLS fra D3 e telefono. [TLS Gen3](./server/src/vacuula_server/tls.py) · [Guida Wi-Fi](./server/src/vacuula_server/gen3/manual_drive.py) · [Ponte LAN](./bridge/pico2w/README.md)
+- **Chiavi e archivi.** Il ricevitore audio usa una chiave dedicata. Il client verifica rigorosamente la chiave host SSH e disattiva l’inoltro SSH. Gli upload audio hanno limiti di durata e dimensione. Il server estrae gli archivi mappa in un percorso dedicato con il filtro dati di Python. [SSH audio](./server/src/vacuula_server/gen3/speaker.py) · [Upload mappe](./server/src/vacuula_server/gen3/handlers/s3_upload.py)
+- **Dati locali.** Su Windows `server/data` contiene SQLite, certificati e chiavi, planimetrie, file audio, configurazione SSH e log. Su Android il server usa l’area privata del pacchetto. Tieni private le copie di backup e ripulisci seriali, indirizzi e planimetrie prima di condividere diagnostica. [Percorsi dati](./server/src/vacuula_server/constants.py) · [File ignorati da Git](./.gitignore)
 
 ## Verifica
 
-Dopo la preparazione, esegui i test dal repository. La suite copre comandi, upload delle mappe, sessioni e watchdog di guida, conversione audio e arresto di Rave. Per verificare l'interfaccia senza comandare un robot, `server/tests/ui_fixture.py` serve il bundle su `127.0.0.1:8061` con un D3 simulato. [Test](./server/tests)
+Dopo la preparazione, la suite copre comandi, upload delle mappe, watchdog, audio, Rave e cache del pannello. Per vedere l’interfaccia con un D3 simulato, esegui `server/tests/ui_fixture.py` e apri `http://127.0.0.1:8061/`. Le schermate del README vengono da una sessione di questo tipo, con una pianta di prova. Il ponte Pico ha superato i test TCP su PC. La verifica con la scheda fisica è ancora da fare. [Test](./server/tests) · [Ponte Pico](./bridge/pico2w/README.md#italiano)
 
 ```powershell
 & 'server/.venv/Scripts/python.exe' -m unittest discover -s server/tests
 ```
 
-La build di produzione usa Vite. Il controllo TypeScript completo segnala ancora errori preesistenti fuori dai componenti modificati.
+La build di produzione usa Vite. Il controllo TypeScript completo segnala errori preesistenti nelle schermate ereditate.
 
 Basato su Vacuula e distribuito con licenza AGPL-3.0. [Vacuula](https://github.com/vacuula/vacuula) · [Licenza](./LICENSE)
